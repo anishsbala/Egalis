@@ -103,3 +103,52 @@ targeted tests. Both local suites passed 132/132. Independent core review
 requested a delayed grant, prefix and apply observers, timer refresh check
 and current mapping. Recheck passed after those changes. The same ER-00
 commands passed 133/133 in both configurations. No disk or KV success claim.
+
+ER-02 passed [PR](https://github.com/anishsbala/Egalis/actions/runs/52610040347)
+and [push](https://github.com/anishsbala/Egalis/actions/runs/52610033316)
+checks at b240f4c. Both ran all four Linux builds and the TLC gate.
+
+## ER-03 verification plan
+
+Keep one actual Raft implementation. Share scheduler, random, trace and KV
+sources across targets. Version the run manifest separately from the existing
+trace codec. Include source revision and reproduction command, initial
+membership and group, workload, logical event order, observed messages,
+actual fault and timeout choices, stop reason and pending queue. Check all
+decisions consumed. Enforce an event ceiling and require progress after
+fair healing. Minimize by deleting decisions only if the same invariant
+and signature still fail. Preserve a failing fixture and replay it twice.
+
+Observe immutable term winners, decision certificates, committed prefixes,
+applied commands and comparable KV states by group after each event. Mutate
+a copy of an observation to verify detection. Exercise 3 and 5 voters,
+targeted schedules, bounded reorderings and 32 seeded runs. Report events,
+fault coverage, per-seed progress and first failure. Never infer progress
+from queue exhaustion.
+
+Build a sequential oracle independent of kv::StateMachine. Validate stable
+identities and payload consistency before splitting by key. A retry is one
+logical operation from earliest possible invocation through first definitive
+response. Check subsequent replies agree. Exclude known pre-admission
+rejections. Allow pending or outcome-unknown operations to take effect
+once or be omitted. Enforce real-time order using recorded event sequence.
+Memoize remaining operations and optional current value. Exhausted budget
+returns unknown. Tests must reject impossible read after ordered PUT,
+two successful concurrent absent CAS operations, lost empty value, wrong
+prior value on failed CAS and retry reapplication following intervening PUT.
+Include valid uncertain and concurrent histories. Require independent
+review of all oracle and replay logic.
+
+ER-03A covers replicated application semantics and the independent history
+checker. ER-03B covers simulation, client traffic, replay and exploration.
+Both are required before ER-04.
+
+### ER-03A
+
+[Application and checker](raft-client.md) use separate implementations.
+The inert application and always-valid oracle failed all ten initial tests.
+A capacity test then caught a pending invocation at the largest timestamp
+being treated as absent. Use optional invocation metadata instead of a
+sentinel. Independent review confirmed the repair and reran all 11 tests.
+Both local builds passed 144/144. Include a PUT retry after an intervening
+write in ER-03B per review. ER-03 remains open until integrated verification.

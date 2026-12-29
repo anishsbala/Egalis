@@ -22,7 +22,7 @@ endif()
 add_library(egalis_kv src/kv/command.cpp)
 target_include_directories(egalis_kv PUBLIC include)
 target_link_libraries(egalis_kv PUBLIC egalis_build_options)
-add_library(egalis_raft src/raft/core.cpp)
+add_library(egalis_raft src/raft/core.cpp src/raft/client.cpp)
 target_link_libraries(egalis_raft PUBLIC egalis_kv)
 
 add_library(egalis_foundation
@@ -56,6 +56,12 @@ if(BUILD_TESTING)
   add_executable(egalis_raft_tests tests/unit/raft_test.cpp)
   target_link_libraries(egalis_raft_tests PRIVATE egalis_raft GTest::gtest_main)
   gtest_discover_tests(egalis_raft_tests)
+  add_library(egalis_history tests/support/history.cpp)
+  target_include_directories(egalis_history PUBLIC tests/support include)
+  target_link_libraries(egalis_history PUBLIC egalis_build_options)
+  add_executable(egalis_client_tests tests/unit/raft_client_test.cpp tests/unit/history_test.cpp)
+  target_link_libraries(egalis_client_tests PRIVATE egalis_raft egalis_history GTest::gtest_main)
+  gtest_discover_tests(egalis_client_tests)
   gtest_discover_tests(egalis_build_contract)
   add_executable(egalis_unit_tests
     tests/unit/types_test.cpp tests/unit/command_test.cpp tests/unit/messages_test.cpp

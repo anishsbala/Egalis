@@ -8,8 +8,8 @@
   "tasks": {
     "ER-00": "verified",
     "ER-01": "verified within bounds",
-    "ER-02": "local pass, CI pending",
-    "ER-03": "pending",
+    "ER-02": "verified",
+    "ER-03": "in progress",
     "ER-04": "pending",
     "ER-05": "pending",
     "ER-06": "pending",
@@ -107,8 +107,8 @@
   },
   "coverage": "Legacy plus finite model",
   "failures": [],
-  "next": "ER-02 Linux matrix then ER-03",
-  "head": "6886cf578b8cc9a24b3d558b61b06a96bdc0a5fe",
+  "next": "ER-03B simulation, replay, coverage and integrated history checks",
+  "head": "b240f4cba76dd632567ea20e38895d76624cd555",
   "review": "ER-00 native audit: specification and quality pass after one documentation repair (exact Windows commands and clean initial status).",
   "core": {
     "base": "6886cf578b8cc9a24b3d558b61b06a96bdc0a5fe",
@@ -117,6 +117,18 @@
     "local": "ER-00 commands all exit 0, Debug 133/133 3.84s, Release 133/133 3.39s",
     "red": "build/er02-red.log 7/7 failed against inert step",
     "mutation": "build/er02-mutant.log exit 1, SHA256 9D7A1D25CEAFA1FCE3FAFE6298A556B4C1D8D3F9BC27CC404C6410215C17CFFE",
-    "scope": "in-memory persistence callback and synchronous application handoff"
+    "scope": "in-memory persistence callback and synchronous application handoff",
+    "ci": [
+      52610040347,
+      52610033316
+    ]
+  },
+  "client": {
+    "base": "b240f4cba76dd632567ea20e38895d76624cd555",
+    "implementer": "native client",
+    "review": "native history_review passed spec and quality after sentinel fix",
+    "red": "10 failed inert, then 1 boundary regression exit 1 build/er03a-limit-red.log 6D24164859FE8F857033C4AE6A448C490F008C03319DC9D09A59A77A81058E23",
+    "local": "11/11 targeted, ER-00 commands Debug 144/144 4.47s Release 144/144 4.12s exits 0",
+    "bounds": "64 operations per group/key, 100000 shared states, exhausted means unknown"
   }
 }
