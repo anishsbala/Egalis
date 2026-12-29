@@ -10,7 +10,7 @@
     "ER-01": "verified within bounds",
     "ER-02": "verified",
     "ER-03": "verified within bounds",
-    "ER-04": "in progress",
+    "ER-04": "Linux verification pending",
     "ER-05": "pending",
     "ER-06": "pending",
     "ER-07": "pending",
@@ -107,8 +107,8 @@
   },
   "coverage": "Legacy, bounded model, direct Raft, histories, deterministic simulation",
   "failures": [],
-  "next": "ER-04B implement disk WAL and Linux crash-cut tests",
-  "head": "6a45adfe4ef0bacd93701d62906641934638544f",
+  "next": "Verify Linux RaftWal jobs before ER-05",
+  "head": "172f9b5691688b39a01a8b780e93cf269afc9c72",
   "review": "ER-00 native audit: specification and quality pass after one documentation repair (exact Windows commands and clean initial status).",
   "core": {
     "base": "6886cf578b8cc9a24b3d558b61b06a96bdc0a5fe",
@@ -155,5 +155,12 @@
     ],
     "local": "ER-00 commands exit 0, Debug 159/159 6.00s Release 159/159 4.32s",
     "scope": "Simulated persistent restart only"
+  },
+  "wal": {
+    "base": "172f9b5691688b39a01a8b780e93cf269afc9c72",
+    "implementer": "native wal",
+    "review": "native wal_review passed pre-CI after checking ADR caveats",
+    "local": "ER-00 commands exit 0 Debug 161/161 5.93s Release 161/161 4.58s, Linux-only tests pending",
+    "red": "build/wal-red.log SHA256 76C968A561E9FCFDDA503EAFC57EF3102FE0B7EFC1337DCA994FA3899AED5FDC"
   }
 }

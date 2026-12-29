@@ -192,3 +192,12 @@ repair. Snapshot simulation then exposed the numeric field count limit.
 Use length-prefixed trace detail and retain the existing size bound.
 Independent recheck passed, 8/8 focused tests and 159/159 in both builds.
 Real filesystem verification remains pending.
+
+### ER-04B
+
+[ADR 0003](adr/0003-raft-wal.md) defines the Linux file protocol. The
+codec control failed before implementation. Both Windows builds passed
+161/161. Review passed with caveats on real writeback error quarantine
+and memory amplification, now documented. Enforce deployment resource
+limits for process tests. Require affirmative evidence that all four
+Linux WAL tests executed before moving to real networking.
