@@ -9,7 +9,7 @@
     "ER-00": "verified",
     "ER-01": "verified within bounds",
     "ER-02": "verified",
-    "ER-03": "in progress",
+    "ER-03": "local pass, CI pending",
     "ER-04": "pending",
     "ER-05": "pending",
     "ER-06": "pending",
@@ -105,10 +105,10 @@
       52608316034
     ]
   },
-  "coverage": "Legacy plus finite model",
+  "coverage": "Legacy, bounded model, direct Raft, histories, deterministic simulation",
   "failures": [],
-  "next": "ER-03B simulation, replay, coverage and integrated history checks",
-  "head": "b240f4cba76dd632567ea20e38895d76624cd555",
+  "next": "Confirm ER-03 Linux CI before ER-04",
+  "head": "88304d54c7ebde8ecf5a61d9ff38144861df52ef",
   "review": "ER-00 native audit: specification and quality pass after one documentation repair (exact Windows commands and clean initial status).",
   "core": {
     "base": "6886cf578b8cc9a24b3d558b61b06a96bdc0a5fe",
@@ -130,5 +130,15 @@
     "red": "10 failed inert, then 1 boundary regression exit 1 build/er03a-limit-red.log 6D24164859FE8F857033C4AE6A448C490F008C03319DC9D09A59A77A81058E23",
     "local": "11/11 targeted, ER-00 commands Debug 144/144 4.47s Release 144/144 4.12s exits 0",
     "bounds": "64 operations per group/key, 100000 shared states, exhausted means unknown"
+  },
+  "simulation": {
+    "base": "88304d54c7ebde8ecf5a61d9ff38144861df52ef",
+    "implementer": "native simulation",
+    "review": "native sim_review passed both after client append faults, delayed-decision observations and checked trace output",
+    "red": "4/4 inert failures and 1 delayed certificate regression exit 1",
+    "coverage": "32 bounded, 32 seeded 1-32, 24892 events, 64 repairs; docs/raft-simulation.md",
+    "fixture": "tests/simulation/raft_failure.trace",
+    "sha256": "A654F6B4306EC91FEE322EF5B4641EE85C78C525A6774EAA3265D625B26D6BF1",
+    "local": "7/7 targeted, ER-00 commands all exit 0 Debug 151/151 6.40s Release 151/151 3.68s"
   }
 }

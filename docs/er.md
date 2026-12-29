@@ -152,3 +152,13 @@ being treated as absent. Use optional invocation metadata instead of a
 sentinel. Independent review confirmed the repair and reran all 11 tests.
 Both local builds passed 144/144. Include a PUT retry after an intervening
 write in ER-03B per review. ER-03 remains open until integrated verification.
+
+### ER-03B
+
+[Simulation record](raft-simulation.md) includes replay and measured coverage.
+The initial inert harness failed four tests. Two fixture tests initially lacked
+the generated trace. A separate regression caught missing checks for delayed
+decisions. Review exposed a gap between the random fault window and client
+traffic. Every schedule now faults a nonempty Append. The revised corpus
+completed 24,892 events. Independent recheck passed both verdicts. Both local
+suites passed 151/151. The trace embeds the configure-time base revision.

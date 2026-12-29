@@ -31,10 +31,11 @@ add_library(egalis_foundation
   src/protocol/preaccept.cpp)
 target_include_directories(egalis_foundation PUBLIC include)
 target_link_libraries(egalis_foundation PUBLIC egalis_kv)
-add_library(egalis_sim
-  src/sim/scheduler.cpp src/sim/network.cpp src/sim/network_faults.cpp
-  src/sim/random.cpp src/sim/trace.cpp src/sim/replica_endpoint.cpp)
-target_link_libraries(egalis_sim PUBLIC egalis_foundation)
+add_library(egalis_schedule src/sim/scheduler.cpp src/sim/random.cpp src/sim/trace.cpp)
+target_include_directories(egalis_schedule PUBLIC include)
+target_link_libraries(egalis_schedule PUBLIC egalis_build_options)
+add_library(egalis_sim src/sim/network.cpp src/sim/network_faults.cpp src/sim/replica_endpoint.cpp)
+target_link_libraries(egalis_sim PUBLIC egalis_foundation egalis_schedule)
 
 include(CTest)
 if(BUILD_TESTING)
@@ -62,6 +63,13 @@ if(BUILD_TESTING)
   add_executable(egalis_client_tests tests/unit/raft_client_test.cpp tests/unit/history_test.cpp)
   target_link_libraries(egalis_client_tests PRIVATE egalis_raft egalis_history GTest::gtest_main)
   gtest_discover_tests(egalis_client_tests)
+  execute_process(COMMAND git rev-parse HEAD WORKING_DIRECTORY "${CMAKE_SOURCE_DIR}"
+    OUTPUT_VARIABLE raft_revision OUTPUT_STRIP_TRAILING_WHITESPACE)
+  add_executable(egalis_raft_sim_tests tests/simulation/raft_test.cpp tests/support/raft_sim.cpp)
+  target_compile_definitions(egalis_raft_sim_tests PRIVATE RAFT_REVISION="${raft_revision}"
+    RAFT_FIXTURE="${CMAKE_SOURCE_DIR}/tests/simulation/raft_failure.trace")
+  target_link_libraries(egalis_raft_sim_tests PRIVATE egalis_raft egalis_history egalis_schedule GTest::gtest_main)
+  gtest_discover_tests(egalis_raft_sim_tests)
   gtest_discover_tests(egalis_build_contract)
   add_executable(egalis_unit_tests
     tests/unit/types_test.cpp tests/unit/command_test.cpp tests/unit/messages_test.cpp
