@@ -1,0 +1,52 @@
+{
+  "base": "32e0c855d96af7154872d9e27352d2c7d3219005",
+  "branch": "feat/egalis-raft",
+  "worktree": "C:/Coding Projects/Egalis-raft",
+  "issue": "https://github.com/anishsbala/Egalis/issues/5",
+  "pr": null,
+  "order": "Each ER pass depends on all previous passes",
+  "tasks": {
+    "ER-00": "verified",
+    "ER-01": "pending",
+    "ER-02": "pending",
+    "ER-03": "pending",
+    "ER-04": "pending",
+    "ER-05": "pending",
+    "ER-06": "pending",
+    "ER-07": "pending",
+    "ER-08": "pending"
+  },
+  "role": "Root writer, native protocol and verification advisers, fresh reviewer per gate",
+  "decisions": "docs/adr/0002-raft.md",
+  "baseline": {
+    "ci": "https://github.com/anishsbala/Egalis/actions/runs/52606787634",
+    "linux": "Ubuntu 24.04 GCC/Clang Debug x sanitizers ON/OFF, all four jobs exit 0, 122/122 each",
+    "windows": {
+      "commands": "docs/er.md and AGENTS.md",
+      "Debug": {
+        "exits": [
+          0,
+          0,
+          0
+        ],
+        "passed": 122,
+        "seconds": 3.07
+      },
+      "Release": {
+        "exits": [
+          0,
+          0,
+          0
+        ],
+        "passed": 122,
+        "seconds": 2.25
+      }
+    }
+  },
+  "model": null,
+  "coverage": "Legacy only",
+  "failures": [],
+  "next": "ER-01 model, negative control and independent review",
+  "head": "32e0c855d96af7154872d9e27352d2c7d3219005",
+  "review": "ER-00 native audit: specification and quality pass after one documentation repair (exact Windows commands and clean initial status)."
+}

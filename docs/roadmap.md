@@ -1,3 +1,20 @@
+# Active Raft roadmap
+
+Each gate requires all preceding gates. See the [execution record](er.md)
+for observed status. This list describes scope.
+
+1. ER-00 migration audit and clean baseline
+2. ER-01 bounded formal model and contract review
+3. ER-02 fixed membership core
+4. ER-03 simulation, replicated clients and independent history checks
+5. ER-04 WAL, snapshots and retry recovery
+6. ER-05 Linux loopback process and failover tests
+7. ER-06 independent static groups
+8. ER-07 comparative measurements and quality matrix
+9. ER-08 whole-branch review and owner handoff
+
+The following EPaxos* roadmap is historical.
+
 # Implementation roadmap
 
 Each row is an engineering milestone that may span multiple coherent commits,

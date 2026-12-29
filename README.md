@@ -1,3 +1,7 @@
+# Egalis — Raft migration
+
+See the [active plan](docs/roadmap.md). The baseline below describes the preserved EPaxos* implementation.
+
 # Egalis
 
 A planned C++20 distributed key-value store based on baseline EPaxos*.
