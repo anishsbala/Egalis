@@ -17,6 +17,7 @@ struct Plan {
   std::uint64_t nodes = 3, seed = 0, budget = 5000, ticks = 300;
   bool mutant = false;
   std::string faults = "";  // Overrides for the first sends.
+  bool compact = false;
 };
 struct Report {
   sim::TraceData trace;

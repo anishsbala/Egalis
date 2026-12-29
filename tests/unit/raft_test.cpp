@@ -74,6 +74,18 @@ Effects round_trip(Peer& sender, Peer& peer, const Effects& out) {
   return sender.run(find(peer.run(find(out, peer.me)), sender.me));
 }
 
+TEST(RaftRecovery, EmptyAppendCommitRequiresDurability) {
+  Peer y(b);
+  y.rpc(a, 1, Append{1, Index{0}, Term{0}, {{Term{1}, put(1)}}, Index{0}});
+  y.ok = false;
+  auto out = y.core.step(Envelope{group, a, b, Term{1},
+                                  Append{2, Index{1}, Term{1}, {}, Index{1}}});
+  EXPECT_TRUE(y.core.stopped());
+  EXPECT_TRUE(out.apply.empty());
+  EXPECT_TRUE(out.send.empty());
+  EXPECT_FALSE(out.arm);
+}
+
 TEST(Raft, CheckedConfiguration) {
   EXPECT_THROW(Node{0}, std::invalid_argument);
   EXPECT_THROW(Group{0}, std::invalid_argument);

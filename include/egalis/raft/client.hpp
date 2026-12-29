@@ -17,6 +17,8 @@ class Application {
  public:
   Application(Group group, Node self) : group_(group), self_(self) {}
   [[nodiscard]] std::vector<Reply> consume(const std::vector<Apply>& batch);
+  void restore(const Snapshot&);
+  Snapshot snapshot(Term term) const;
   Index applied() const { return applied_; }
   const kv::StateMachine& state() const { return state_; }
   bool equivalent(const Application& other) const;
@@ -26,7 +28,6 @@ class Application {
   Node self_;
   Index applied_{0};
   kv::StateMachine state_;
-  using Id = std::pair<std::uint64_t, std::uint64_t>;
-  std::map<Id, std::pair<kv::Command, kv::Result>> cache_;
+  Cache cache_;
 };
 }  // namespace egalis::raft

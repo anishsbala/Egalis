@@ -9,8 +9,8 @@
     "ER-00": "verified",
     "ER-01": "verified within bounds",
     "ER-02": "verified",
-    "ER-03": "local pass, CI pending",
-    "ER-04": "pending",
+    "ER-03": "verified within bounds",
+    "ER-04": "in progress",
     "ER-05": "pending",
     "ER-06": "pending",
     "ER-07": "pending",
@@ -107,8 +107,8 @@
   },
   "coverage": "Legacy, bounded model, direct Raft, histories, deterministic simulation",
   "failures": [],
-  "next": "Confirm ER-03 Linux CI before ER-04",
-  "head": "88304d54c7ebde8ecf5a61d9ff38144861df52ef",
+  "next": "ER-04B implement disk WAL and Linux crash-cut tests",
+  "head": "6a45adfe4ef0bacd93701d62906641934638544f",
   "review": "ER-00 native audit: specification and quality pass after one documentation repair (exact Windows commands and clean initial status).",
   "core": {
     "base": "6886cf578b8cc9a24b3d558b61b06a96bdc0a5fe",
@@ -139,6 +139,21 @@
     "coverage": "32 bounded, 32 seeded 1-32, 24892 events, 64 repairs; docs/raft-simulation.md",
     "fixture": "tests/simulation/raft_failure.trace",
     "sha256": "A654F6B4306EC91FEE322EF5B4641EE85C78C525A6774EAA3265D625B26D6BF1",
-    "local": "7/7 targeted, ER-00 commands all exit 0 Debug 151/151 6.40s Release 151/151 3.68s"
+    "local": "7/7 targeted, ER-00 commands all exit 0 Debug 151/151 6.40s Release 151/151 3.68s",
+    "ci": [
+      52612546372,
+      52612536015
+    ]
+  },
+  "snapshot": {
+    "base": "6a45adfe4ef0bacd93701d62906641934638544f",
+    "implementer": "native snapshot",
+    "review": "native recovery_review requested lost-ack and compaction liveness fix, approved repair cycle 1",
+    "red": [
+      "build/er04a-red.log 6430376981ECED838D4D53B7278BB15B3149EAB6A155EFA717B44EADFBB403B4",
+      "build/er04a-overlap-red.log 48D631C97CC5D168A21EC15BF44EBA3B068E1AA7CE92D5CF96720C3194302FA8"
+    ],
+    "local": "ER-00 commands exit 0, Debug 159/159 6.00s Release 159/159 4.32s",
+    "scope": "Simulated persistent restart only"
   }
 }

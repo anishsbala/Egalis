@@ -60,7 +60,8 @@ if(BUILD_TESTING)
   add_library(egalis_history tests/support/history.cpp)
   target_include_directories(egalis_history PUBLIC tests/support include)
   target_link_libraries(egalis_history PUBLIC egalis_build_options)
-  add_executable(egalis_client_tests tests/unit/raft_client_test.cpp tests/unit/history_test.cpp)
+  add_executable(egalis_client_tests tests/unit/raft_client_test.cpp tests/unit/history_test.cpp
+    tests/unit/raft_recovery_test.cpp)
   target_link_libraries(egalis_client_tests PRIVATE egalis_raft egalis_history GTest::gtest_main)
   gtest_discover_tests(egalis_client_tests)
   execute_process(COMMAND git rev-parse HEAD WORKING_DIRECTORY "${CMAKE_SOURCE_DIR}"

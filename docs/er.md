@@ -162,3 +162,33 @@ decisions. Review exposed a gap between the random fault window and client
 traffic. Every schedule now faults a nonempty Append. The revised corpus
 completed 24,892 events. Independent recheck passed both verdicts. Both local
 suites passed 151/151. The trace embeds the configure-time base revision.
+
+ER-03 passed [PR](https://github.com/anishsbala/Egalis/actions/runs/52612546372)
+and [push](https://github.com/anishsbala/Egalis/actions/runs/52612536015)
+at 6a45adf. All four Linux jobs and TLC succeeded.
+
+## ER-04 brief
+
+Native recovery design review recommends persisting commit changes even
+on empty appends and fencing outstanding probes across compaction.
+ER-04A adds checked recovery from a persistent image, ordered replay of
+committed entries, KV and dedup snapshots, safe local compaction and
+single bounded InstallSnapshot. Test reconstruction and lagging followers
+under simulated store failures, stale replies, uncommitted suffix replacement
+and leader changes. ER-04B implements the versioned checksummed WAL, bounded
+codec, identity checks and filesystem publication. Require actual Linux
+crash cuts and restart history fixtures. Prefer atomic full-image WAL
+replacement for simplicity, with snapshot bytes flushed before pruning.
+Acknowledge only after file and directory sync. Fail closed on any ambiguous
+publication. No power-loss guarantees beyond stated filesystem assumptions.
+
+### ER-04A
+
+[Recovery contract](raft-recovery.md) includes commit-only persistence
+after the old core released effects despite simulated storage failure.
+Review found a lost acknowledgement followed by follower compaction could
+stall replication permanently. Two regressions failed before boundary-aware
+repair. Snapshot simulation then exposed the numeric field count limit.
+Use length-prefixed trace detail and retain the existing size bound.
+Independent recheck passed, 8/8 focused tests and 159/159 in both builds.
+Real filesystem verification remains pending.

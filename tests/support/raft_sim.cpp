@@ -72,6 +72,42 @@ sim::Decision message(const Envelope& e) {
   }
   if (auto r = std::get_if<AppendReply>(&e.body))
     d.fields.insert(d.fields.end(), {r->probe, r->success});
+  if (auto install = std::get_if<InstallSnapshot>(&e.body)) {
+    const auto& s = install->snapshot;
+    d.fields.insert(d.fields.end(), {install->probe, s.index.value(), s.term.value()});
+    // Trace decisions allow 16 scalar fields. Length-prefix variable data
+    // in the binary detail so absent, empty and arbitrary bytes stay distinct.
+    auto number = [&](U value) { d.detail += std::to_string(value) + ":"; };
+    auto bytes = [&](const std::string& value) {
+      number(value.size());
+      d.detail += value;
+    };
+    auto optional = [&](const std::optional<std::string>& value) {
+      number(value.has_value());
+      if (value) bytes(*value);
+    };
+    number(s.values.size());
+    for (const auto& [key, value] : s.values) { bytes(key); bytes(value); }
+    number(s.cache.size());
+    for (const auto& [id, pair] : s.cache) {
+      const auto& [cmd, result] = pair;
+      number(id.first);
+      number(id.second);
+      number(cmd.index());
+      number(result.index());
+      std::visit([&](const auto& op) { bytes(op.key); }, cmd);
+      if (auto put = std::get_if<kv::Put>(&cmd)) bytes(put->value);
+      if (auto cas = std::get_if<kv::CompareAndSwap>(&cmd)) {
+        optional(cas->expected);
+        bytes(cas->desired);
+      }
+      if (auto get = std::get_if<kv::GetResult>(&result)) optional(get->value);
+      if (auto cas = std::get_if<kv::CasResult>(&result)) {
+        number(cas->exchanged);
+        optional(cas->observed);
+      }
+    }
+  }
   return d;
 }
 
@@ -107,12 +143,24 @@ struct Observer {
             "election-safety/term" + std::to_string(t.value()));
   }
 
+  Log expanded(const Persistent& p) const {
+    const auto index = p.snapshot.index;
+    require(index <= p.commit && index.value() <= committed.size(), "snapshot-boundary");
+    Log result(committed.begin(), committed.begin() + index.value());
+    if (index.value())
+      require(snapshots.contains(index) &&
+              snapshots.at(index).snapshot(result.back().term) == p.snapshot, "snapshot-state");
+    result.insert(result.end(), p.log.begin(), p.log.end());
+    return result;
+  }
+
   void check(Node n, const std::map<Node, Replica>& replicas, const Persistent& before,
              Index old_commit, Role old_role, const Event& input, const Effects& out) {
     auto& r = replicas.at(n);
     auto& c = r.core;
     auto& state = c.state();
-    auto& log = state.log;
+    auto log = expanded(state);
+    auto previous = expanded(before);
     auto t = state.term;
     require(!c.stopped() && state == r.image, "persistence");
     require(t >= before.term && (t != before.term || !before.vote || state.vote == before.vote),
@@ -128,7 +176,7 @@ struct Observer {
       }
     }
     require(c.commit() >= old_commit && c.commit().value() <= log.size(), "commit-index");
-    require(std::equal(before.log.begin(), before.log.begin() + old_commit.value(), log.begin()),
+    require(std::equal(previous.begin(), previous.begin() + old_commit.value(), log.begin()),
             "committed-overwrite");
     Log prefix;
     for (auto& entry : log) {
@@ -144,14 +192,14 @@ struct Observer {
       if (old_role != Role::leader)
         require(certificates.election(t, log), "leader-completeness");
       else
-        require(log.size() >= before.log.size() &&
-                std::equal(before.log.begin(), before.log.end(), log.begin()), "leader-append-only");
+        require(log.size() >= previous.size() &&
+                std::equal(previous.begin(), previous.end(), log.begin()), "leader-append-only");
       if (c.commit() > old_commit) {
         auto k = c.commit().value();
         require(log.at(k - 1).term == t, "old-term-decision");
         U copies = 0;
         for (auto& [peer, other] : replicas) {
-          auto& entries = other.image.log;
+          auto entries = expanded(other.image);
           if ((peer == n || c.progress(peer).match >= c.commit()) && entries.size() >= k &&
               std::equal(log.begin(), log.begin() + k, entries.begin())) ++copies;
         }
@@ -167,6 +215,10 @@ struct Observer {
     require(k <= committed.size() && std::equal(log.begin(), log.begin() + k, committed.begin()),
             "committed-prefix");
     auto applied = old_commit;
+    if (out.restore) {
+      require(*out.restore == state.snapshot && out.restore->index > applied, "snapshot-order");
+      applied = out.restore->index;
+    }
     for (auto& a : out.apply) {
       applied = applied.next();
       require(a.group == group && a.to == n && a.index == applied && applied <= c.commit() &&
@@ -201,6 +253,7 @@ class Runner {
   bool blocked(const Envelope& e) const { return e.from == isolated || e.to == isolated; }
 
   void transmit(Envelope e) {
+    if (std::holds_alternative<InstallSnapshot>(e.body)) ++result.coverage["install"];
     auto d = message(e);
     d.fields.push_back(++sends);
     trace.record(d);
@@ -273,8 +326,14 @@ class Runner {
       }
     }
     if (c.state().term > before.term && c.role() == Role::candidate) ++result.coverage["campaign"];
-    auto& log = c.state().log;
-    if (log.size() < before.log.size() || !std::equal(before.log.begin(), before.log.end(), log.begin()))
+    auto log = observer.expanded(c.state());
+    auto previous = observer.expanded(before);
+    if (out.restore) {
+      ++result.coverage["restore"];
+      r.app.restore(*out.restore);
+      observer.compare(r.app, out.restore->index);
+    }
+    if (log.size() < previous.size() || !std::equal(previous.begin(), previous.end(), log.begin()))
       ++result.coverage["truncate"];
     for (auto& a : out.apply) {
       auto replies = r.app.consume({a});
@@ -346,6 +405,14 @@ class Runner {
     auto drain = [&] { until([&] { return waiting.empty(); }); };
     propose(leader, first);
     drain();
+    if (plan.compact) {
+      queue.schedule_after({0}, "compact " + std::to_string(leader.value()), [this, leader] {
+        step(leader, Compact{group, leader});
+        require(nodes.at(leader).image.snapshot.index == Index{1}, "compact-boundary");
+        ++result.coverage["compact"];
+      });
+      until([&] { return result.coverage.contains("compact"); });
+    }
     trace.record({Kind::link, {now(), isolated->value()}, "heal"});
     isolated.reset();
     propose(leader, left);
@@ -363,7 +430,7 @@ class Runner {
     require(result.coverage.contains("truncate"), "missing-repair");
     for (auto& item : nodes) {
       auto& r = item.second;
-      require(r.core.state().log == observer.committed && !r.app.state().read("orphan") &&
+      require(observer.expanded(r.core.state()) == observer.committed && !r.app.state().read("orphan") &&
               r.app.state().read("x") == "later", "final-state");
     }
     auto verdict = history::check(result.history);
@@ -377,7 +444,8 @@ class Runner {
   Report execute(std::string revision) {
     if ((plan.nodes != 3 && plan.nodes != 5) || plan.faults.find_first_not_of("nldx") != std::string::npos)
       throw std::invalid_argument("invalid schedule");
-    trace.record({Kind::configured, {1, plan.nodes, plan.budget, plan.ticks, plan.mutant}, plan.faults});
+    trace.record({Kind::configured, {plan.compact ? 2u : 1u, plan.nodes, plan.budget,
+                                      plan.ticks, plan.mutant}, plan.faults});
     trace.record({Kind::configured, {}, revision});
     trace.record({Kind::configured, {}, "RAFT_REPLAY=first-failure.trace egalis_raft_sim_tests --gtest_filter=RaftSimulation.ReplayFile"});
     sim::Decision roster{Kind::configured, {group.value()}, "empty term0 vote-none log0 applied0 kv-empty"};
@@ -420,8 +488,8 @@ Report replay(const sim::TraceData& trace) {
     throw sim::ReplayDivergence("missing manifest");
   auto& header = trace.decisions.front();
   auto& f = header.fields;
-  if (f.size() != 5 || f[0] != 1) throw sim::ReplayDivergence("unsupported manifest");
-  Plan plan{f[1], trace.seed, f[2], f[3], f[4] != 0, header.detail};
+  if (f.size() != 5 || (f[0] != 1 && f[0] != 2)) throw sim::ReplayDivergence("unsupported manifest");
+  Plan plan{f[1], trace.seed, f[2], f[3], f[4] != 0, header.detail, f[0] == 2};
   return Runner(plan, sim::Trace(trace)).execute(trace.decisions[1].detail);
 }
 

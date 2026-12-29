@@ -27,6 +27,26 @@ TEST(RaftSimulation, ReplicatedConcurrentCasAndRetry) {
   }
 }
 
+TEST(RaftSimulation, CompactAndRestoreAcrossPartition) {
+  Plan plan;
+  plan.compact = true;
+  auto result = run(plan);
+  ASSERT_EQ(result.stop, "complete");
+  for (auto key : {"compact", "install", "restore", "truncate"})
+    EXPECT_GT(result.coverage.at(key), 0u);
+  auto trace = sim::parse_trace(sim::serialize(result.trace));
+  EXPECT_EQ(replay(trace).stop, "complete");
+  for (auto& d : trace.decisions) {
+    if (d.kind == sim::DecisionKind::sent && d.fields.at(4) == Message{InstallSnapshot{}}.index()) {
+      ASSERT_FALSE(d.detail.empty());
+      d.detail.back() ^= 1;
+      EXPECT_THROW((void)replay(trace), sim::ReplayDivergence);
+      return;
+    }
+  }
+  FAIL() << "missing snapshot transmission";
+}
+
 TEST(RaftSimulation, StrictReplay) {
   auto trace = sim::parse_trace(sim::serialize(run({5, 43}).trace));
   EXPECT_EQ(replay(trace).stop, "complete");
