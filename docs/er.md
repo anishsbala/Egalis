@@ -51,3 +51,21 @@ foreach($config in 'Debug','Release'){
     if($LASTEXITCODE){exit $LASTEXITCODE}
 }
 ```
+
+## ER-01 brief
+
+ER-00 passed review after one documentation fix at 316cabe.
+[Draft PR](https://github.com/anishsbala/Egalis/pull/6) remains open.
+Model fixed voters, term changes, votes, append, commit, apply and delayed
+traffic. Check historical election safety, log matching, leader completeness,
+commit monotonicity and application safety. Require a double-vote counterexample
+in an isolated copy, clean exhaustive runs, reachability witnesses and fresh
+independent review of both contract and oracle. No C++ changes at this gate.
+
+[Model report](../model/README.md) records clean runs and the minimized
+double-vote trace. Early TLC harness errors (exit 150, tuple token spacing
+then module path) were corrected before measurement. The final runner
+exited 0. Both local suites passed 122/122 again. Independent model review
+passed with two notes. The stale witness only demonstrates a queued message,
+so require a concrete suffix repair test in ER-02. Probe counts and times
+are retained in er.json. Await exact revision Linux CI.

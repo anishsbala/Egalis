@@ -3,11 +3,11 @@
   "branch": "feat/egalis-raft",
   "worktree": "C:/Coding Projects/Egalis-raft",
   "issue": "https://github.com/anishsbala/Egalis/issues/5",
-  "pr": null,
+  "pr": "https://github.com/anishsbala/Egalis/pull/6",
   "order": "Each ER pass depends on all previous passes",
   "tasks": {
     "ER-00": "verified",
-    "ER-01": "pending",
+    "ER-01": "local pass, CI pending",
     "ER-02": "pending",
     "ER-03": "pending",
     "ER-04": "pending",
@@ -43,10 +43,67 @@
       }
     }
   },
-  "model": null,
-  "coverage": "Legacy only",
+  "model": {
+    "command": "python model/check.py",
+    "exit": 0,
+    "details": "model/README.md",
+    "columns": [
+      "exit",
+      "generated",
+      "distinct",
+      "depth",
+      "seconds"
+    ],
+    "three": [
+      0,
+      478,
+      104,
+      7,
+      1
+    ],
+    "five": [
+      0,
+      4261,
+      590,
+      9,
+      1
+    ],
+    "repair": [
+      0,
+      1638795,
+      189330,
+      21,
+      16
+    ],
+    "double-vote": [
+      12,
+      564,
+      272,
+      7,
+      1
+    ],
+    "indirect": [
+      12,
+      159179,
+      34570,
+      11,
+      3
+    ],
+    "stale": [
+      12,
+      3160,
+      1122,
+      7,
+      1
+    ],
+    "trace": "build/tlc/double-vote.log",
+    "sha256": "9614142C860CFC2AF2DD3B4282D7E4D2D048AA80C32609D318F86B4D0620F3DF",
+    "review": "Native model_review passed spec and oracle/quality. Stale witness only establishes in-flight traffic. Check actual truncation in ER-02.",
+    "regressions": "Same local commands, all exit 0, 122/122 Debug and Release"
+  },
+  "coverage": "Legacy plus finite model",
   "failures": [],
-  "next": "ER-01 model, negative control and independent review",
-  "head": "32e0c855d96af7154872d9e27352d2c7d3219005",
+  "next": "Confirm ER-01 Linux CI before ER-02",
+  "head": "316cabe643b9cf535429a3a2030ea51eddf2841d",
   "review": "ER-00 native audit: specification and quality pass after one documentation repair (exact Windows commands and clean initial status)."
 }
