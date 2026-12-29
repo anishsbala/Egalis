@@ -19,12 +19,18 @@ if(EGALIS_ENABLE_SANITIZERS)
   target_link_options(egalis_build_options INTERFACE -fsanitize=address,undefined)
 endif()
 
+add_library(egalis_kv src/kv/command.cpp)
+target_include_directories(egalis_kv PUBLIC include)
+target_link_libraries(egalis_kv PUBLIC egalis_build_options)
+add_library(egalis_raft src/raft/core.cpp)
+target_link_libraries(egalis_raft PUBLIC egalis_kv)
+
 add_library(egalis_foundation
-  src/protocol/types.cpp src/kv/command.cpp src/protocol/messages.cpp src/protocol/events.cpp
+  src/protocol/types.cpp src/protocol/messages.cpp src/protocol/events.cpp
   src/protocol/replica.cpp src/protocol/dependencies.cpp src/protocol/instance_allocator.cpp
   src/protocol/preaccept.cpp)
 target_include_directories(egalis_foundation PUBLIC include)
-target_link_libraries(egalis_foundation PUBLIC egalis_build_options)
+target_link_libraries(egalis_foundation PUBLIC egalis_kv)
 add_library(egalis_sim
   src/sim/scheduler.cpp src/sim/network.cpp src/sim/network_faults.cpp
   src/sim/random.cpp src/sim/trace.cpp src/sim/replica_endpoint.cpp)
@@ -47,6 +53,9 @@ if(BUILD_TESTING)
   add_executable(egalis_build_contract tests/build_contract_test.cpp)
   target_link_libraries(egalis_build_contract PRIVATE egalis_build_options GTest::gtest_main)
   include(GoogleTest)
+  add_executable(egalis_raft_tests tests/unit/raft_test.cpp)
+  target_link_libraries(egalis_raft_tests PRIVATE egalis_raft GTest::gtest_main)
+  gtest_discover_tests(egalis_raft_tests)
   gtest_discover_tests(egalis_build_contract)
   add_executable(egalis_unit_tests
     tests/unit/types_test.cpp tests/unit/command_test.cpp tests/unit/messages_test.cpp

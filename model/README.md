@@ -49,7 +49,7 @@ disk behavior or implementation correctness follows.
 
 ## Figure 2 refinement plan
 
-All C++ handlers and tests below are ER-02 obligations, pending implementation.
+See the [ER-02 handler and test mapping](../docs/raft-core.md) for implementation status.
 
 | State and action | Required handler and regression |
 |---|---|

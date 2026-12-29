@@ -69,3 +69,37 @@ exited 0. Both local suites passed 122/122 again. Independent model review
 passed with two notes. The stale witness only demonstrates a queued message,
 so require a concrete suffix repair test in ER-02. Probe counts and times
 are retained in er.json. Await exact revision Linux CI.
+
+ER-01 passed both [PR](https://github.com/anishsbala/Egalis/actions/runs/52608324420)
+and [push](https://github.com/anishsbala/Egalis/actions/runs/52608316034)
+checks at 6886cf5, including TLC. CI warned about the Node 20 action runtime.
+
+## ER-02 brief
+
+Base 6886cf578b8cc9a24b3d558b61b06a96bdc0a5fe. Implement the Figure 2
+contract in model/README.md with a separate egalis_raft target, preserving
+the three legacy test executables. Use the same deterministic transitions
+for simulated and later live traffic. Define group-scoped typed envelopes,
+canonical 3/5 voters, checked increments, timer generations and injected
+election jitter. Exclude self traffic. Fence higher terms before checking
+response correlation. Preserve match and reject stale failure probes.
+Test actual suffix repair and a delayed heartbeat at a shorter prefix.
+Use a persistence boundary with no dependent effects released until success.
+Serialized synchronous completion is allowed to simplify ordering and
+eliminate forgotten asynchronous writes. No disk durability claim.
+
+Start red. Require direct deterministic 3/5 voter regressions including
+minority isolation and healed stabilization, prior-term majority followed
+by indirect commit, committed prefix protection, term changes, split votes,
+delayed responses, invalid identities and persistence errors. Record the
+handler/test mapping and run legacy and new Debug/Release suites, fresh
+independent review and exact-revision sanitizer CI before ER-03.
+
+[Core mapping](raft-core.md) records the synchronous persistence choice.
+Waiting for an outstanding range across heartbeats avoids starving slow peers.
+The inert step failed seven tests. Replacing pending probes unconditionally
+failed RoundTripLongerThanHeartbeat. Restoring the guard passed all ten
+targeted tests. Both local suites passed 132/132. Independent core review
+requested a delayed grant, prefix and apply observers, timer refresh check
+and current mapping. Recheck passed after those changes. The same ER-00
+commands passed 133/133 in both configurations. No disk or KV success claim.
