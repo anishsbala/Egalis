@@ -1,6 +1,6 @@
 #include "egalis/raft/wal.hpp"
 #ifdef EGALIS_ER10
-#include "observe.hpp"
+#include "timing.hpp"
 extern "C" void er10_wal() {}
 #endif
 
@@ -33,9 +33,20 @@ struct File {
   void sync() const { check(::fsync(fd), "fsync"); }
 };
 
+#ifdef EGALIS_ER10
+void write_all(int fd, std::string_view bytes, er10::Site site) {
+#else
 void write_all(int fd, std::string_view bytes) {
+#endif
   while (!bytes.empty()) {
+#ifdef EGALIS_ER10
+    er10::Interval attempt(er10::Kind::write, site);
+#endif
     auto n = ::write(fd, bytes.data(), bytes.size());
+#ifdef EGALIS_ER10
+    if (n > 0) attempt.event.bytes = static_cast<std::uint64_t>(n);
+    else attempt.event.error = n < 0 ? errno : -1;
+#endif
     if (n < 0 && errno == EINTR) continue;
     if (n < 0) throw std::system_error(errno, std::generic_category(), "write");
     if (!n) throw std::runtime_error("zero WAL write");
@@ -90,9 +101,21 @@ struct Wal::Owner {
     };
     auto image = mode == Open::create ? Persistent{} : read_image(dir->fd, id);
     machine.emplace(id.group, id.self, id.voters, std::move(jitter), persist, std::move(image));
+#ifdef EGALIS_ER10
+    if (mode == Open::create) publish(machine->state(), true);
+    else {
+      er10::Interval recovery(er10::Kind::recovery_sync, {id.group.value()});
+      dir->sync();
+    }
+    {
+      er10::Interval parent_sync(er10::Kind::parent_sync, {id.group.value()});
+      parent.sync();
+    }
+#else
     if (mode == Open::create) publish(machine->state());
     else dir->sync();  // Resolve a process crash between rename and directory fsync.
     parent.sync();
+#endif
     parent.finish();
   }
 
@@ -100,25 +123,70 @@ struct Wal::Owner {
     if (hook) hook(point);
   }
 
+#ifdef EGALIS_ER10
+  void publish(const Persistent& image, bool bootstrap = false) const {
+    const er10::Site site{id.group.value(), static_cast<int>(machine->role())};
+    er10::Interval publication(bootstrap ? er10::Kind::bootstrap : er10::Kind::publish, site);
+    std::optional<er10::Interval> part;
+    part.emplace(er10::Kind::encode, site);
+#else
   void publish(const Persistent& image) const {
+#endif
     const auto bytes = codec::encode(id, image);
+#ifdef EGALIS_ER10
+    part.reset();
+    publication.event.bytes = bytes.size();
+#endif
     const auto fd = dir->fd;
     cut(Cut::before);
+#ifdef EGALIS_ER10
+    part.emplace(er10::Kind::stage, site);
+#endif
     // Remove only private, unpublished staging debris. Never open it for reuse.
     if (::unlinkat(fd, stage, 0) < 0 && errno != ENOENT)
       throw std::system_error(errno, std::generic_category(), "unlink stage");
     File f(::openat(fd, stage, O_CREAT | O_EXCL | O_WRONLY | O_CLOEXEC | O_NOFOLLOW, 0600));
+#ifdef EGALIS_ER10
+    part.reset();
+    std::string_view data(bytes);
+    write_all(f.fd, data.substr(0, data.size() / 2), site);
+    cut(Cut::partial);
+    write_all(f.fd, data.substr(data.size() / 2), site);
+#else
     std::string_view data(bytes);
     write_all(f.fd, data.substr(0, data.size() / 2));
     cut(Cut::partial);
     write_all(f.fd, data.substr(data.size() / 2));
+#endif
     cut(Cut::written);
+#ifdef EGALIS_ER10
+    part.emplace(er10::Kind::file_sync, site);
+#endif
     f.sync();
+#ifdef EGALIS_ER10
+    part.emplace(er10::Kind::close, site);
+#endif
     f.finish();
+#ifdef EGALIS_ER10
+    part.reset();
+#endif
     cut(Cut::flushed);
+#ifdef EGALIS_ER10
+    part.emplace(er10::Kind::rename, site);
+#endif
     check(::renameat(fd, stage, fd, live), "publish WAL");
+#ifdef EGALIS_ER10
+    part->event.bytes = bytes.size();
+    part.reset();
+#endif
     cut(Cut::renamed);
+#ifdef EGALIS_ER10
+    part.emplace(er10::Kind::directory_sync, site);
+#endif
     dir->sync();
+#ifdef EGALIS_ER10
+    part.reset();
+#endif
     cut(Cut::durable);
   }
 };

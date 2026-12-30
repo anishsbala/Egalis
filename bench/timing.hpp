@@ -1,5 +1,6 @@
 #pragma once
 #include "observe.hpp"
+#include <exception>
 
 namespace er10 {
 inline Ns lateness(Ns observed, Ns scheduled) noexcept {
@@ -32,12 +33,14 @@ Event measure_poll(Kind kind, Site site, int timeout, Call call) {
 // Record on all exits including interruption, expiration and exceptions.
 struct Interval {
   Event event;
+  int exceptions = std::uncaught_exceptions();
   Interval(Kind kind, Site site, Ns reference = 0, int detail = 0) noexcept
       : event{.begin=now(), .kind=kind, .site=site, .result=detail, .reference=reference} {}
   Interval(const Interval&) = delete;
   Interval& operator=(const Interval&) = delete;
   ~Interval() {
     event.end = now();
+    if (std::uncaught_exceptions() > exceptions && !event.error) event.error = -1;
     emit(event);
   }
 };

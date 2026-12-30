@@ -41,6 +41,18 @@
         52755211960
       ],
       "result": "Includes ER-10A.2. Linux 182/182 x4 Debug, Release 2+180. Baseline plus five capture tests and ELF/map test. Model, analysis, ER07 TSan passed."
+    },
+    {
+      "id": "ER-10A.4",
+      "review": "timing_review identified expiry masked by readiness. Moved accounting to original service check, rechecked and asserted combined flags.",
+      "evidence": "Missing timing header and expiry helper failed compilation. Both portable suites 178/178 exit 0. Controlled EINTR/error calls once, timeout overshoot, nested expiry. Real pipe and Linux suite pending. Binding and export pending.",
+      "sha": "f22e0215c7764d0e465ab3611b75554f267bb5fb",
+      "uniquePending": 4,
+      "ciPassed": [
+        52756224380,
+        52756230984
+      ],
+      "result": "Linux 186 x4 Debug, Release 2+184 exit 0. Added 3 portable timing controls and Linux pipe. TLC, analysis and ER07 TSan passed."
     }
   ],
   "baseline": {
@@ -56,10 +68,10 @@
     ],
     "review": "launch_review confirmed merge, digest, Debug and inventory. Resolved discovery, Release and limits before commit."
   },
-  "next": "Check exact Linux run then ER-10A.5 publication stages",
+  "next": "Verify Linux fault controls then ER-10A.6 transition and transport",
   "current": {
-    "id": "ER-10A.4",
-    "review": "timing_review identified expiry masked by readiness. Moved accounting to original service check, rechecked and asserted combined flags.",
-    "evidence": "Missing timing header and expiry helper failed compilation. Both portable suites 178/178 exit 0. Controlled EINTR/error calls once, timeout overshoot, nested expiry. Real pipe and Linux suite pending. Binding and export pending."
+    "id": "ER-10A.5",
+    "review": "v2_wal_review confirmed plain path and identified coverage gaps. Added live directory failure and short/interrupted write order.",
+    "evidence": "Missing sync categories failed compile. Portable Debug and Release 179/179 exit 0. Stripping ER10 guards reproduces merged WAL. Linux injection pending. Publication bytes mean encoded length, write bytes are positive results only, rename bytes are visible length before durable sync."
   }
 }
