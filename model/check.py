@@ -1,0 +1,54 @@
+import hashlib
+import pathlib
+import shutil
+import subprocess
+import sys
+import tempfile
+
+root = pathlib.Path(__file__).resolve().parents[1]
+jar = root / "build/tla2tools.jar"
+if hashlib.sha256(jar.read_bytes()).hexdigest() != "660e7b331afbf57249801377f8352d12d953c838bf94e1dedd6b4c42bc6766c8":
+    sys.exit("Unexpected TLC binary")
+source = root / "model"
+output = root / "build/tlc"
+output.mkdir(parents=True, exist_ok=True)
+
+
+def check(name, config, guard=None, violation=None):
+    spec = (source / "Egalis.tla").read_text()
+    if guard:
+        if spec.count(guard) != 1:
+            sys.exit("Mutation guard missing or ambiguous")
+        spec = spec.replace(guard, "TRUE")
+    with tempfile.TemporaryDirectory(dir=output) as work:
+        cwd = pathlib.Path(work)
+        (cwd / "Egalis.tla").write_text(spec)
+        shutil.copy(source / (config + ".cfg"), cwd / "Egalis.cfg")
+        if violation and not guard:
+            with (cwd / "Egalis.cfg").open("a") as cfg:
+                cfg.write("\nINVARIANT " + violation + "\n")
+        log = output / (name + ".log")
+        with log.open("w") as stream:
+            result = subprocess.run(
+                ["java", "-Xmx768m", "-XX:+UseParallelGC", "-cp", str(jar),
+                 "tlc2.TLC", "-workers", "2", "-fp", "0", "Egalis"],
+                cwd=cwd, stdout=stream, stderr=subprocess.STDOUT, timeout=300)
+        report = log.read_text(errors="replace")
+        print(name, result.returncode, flush=True)
+        for line in report.splitlines():
+            if any(k in line for k in ("Error:", "states generated", "Finished in", "depth of")):
+                print(line, flush=True)
+        if violation:
+            if (result.returncode != 12 or "Invariant " + violation + " is violated" not in report
+                    or "State 2:" not in report):
+                sys.exit("Missing expected counterexample: " + str(log))
+        elif (result.returncode or "Model checking completed. No error has been found." not in report
+              or "0 states left on queue" not in report):
+            sys.exit("Incomplete check: " + str(log))
+
+
+check("double-vote", "three", r"newer \/ vote[j] \in {0,i}", "ElectionSafety")
+check("indirect", "repair", violation="NoIndirect")
+check("stale", "repair", violation="NoRepair")
+for case in ("three", "five", "repair"):
+    check(case, case)

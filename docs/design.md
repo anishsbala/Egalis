@@ -1,3 +1,7 @@
+# Active architecture
+
+[ADR 0002](adr/0002-raft.md) governs the Raft migration. The proposal below is historical.
+
 # Egalis design proposal
 
 Status: batch 1 foundations and simulator implemented; consensus is not implemented. Decisions

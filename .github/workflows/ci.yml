@@ -18,3 +18,76 @@ jobs:
           ASAN_OPTIONS: detect_leaks=1
           UBSAN_OPTIONS: halt_on_error=1
         run: ctest --test-dir build --output-on-failure
+  raft-model:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '22'
+      - name: Fetch pinned TLC
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release download v1.8.0 --repo tlaplus/tlaplus --pattern tla2tools.jar --dir build
+      - name: Check hash, negative control, witnesses and safety
+        run: python3 model/check.py
+  process-integration:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+      - name: Configure Linux Release
+        run: cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DCMAKE_CXX_COMPILER=g++
+      - name: Build
+        run: cmake --build build --parallel 2
+      - name: Verify process integration
+        run: ctest --test-dir build --no-tests=error -V -L integration
+      - name: Verify remaining Release checks
+        run: ctest --test-dir build --no-tests=error --output-on-failure -LE integration
+      - name: Check benchmark analysis controls
+        run: python3 bench/test_er07.py
+      - name: Profile matched loopback workloads
+        if: github.event_name == 'push' && github.ref == 'refs/heads/feat/egalis-raft'
+        timeout-minutes: 8
+        run: |
+          echo "ER07_ENV revision=$(git rev-parse HEAD)"
+          echo "ER07_ENV build=Release compiler=$(g++ --version | head -1)"
+          echo "ER07_ENV kernel=$(uname -srm)"
+          echo "ER07_ENV os=$(grep '^PRETTY_NAME=' /etc/os-release)"
+          echo "ER07_ENV cpu=$(lscpu | grep -m1 'Model name:')"
+          echo "ER07_ENV processors=$(nproc) filesystem=$(stat -f -c %T /tmp)"
+          echo "ER07_ENV memory=$(grep '^MemTotal:' /proc/meminfo)"
+          echo "ER07_ENV open_files=$(ulimit -n)"
+          if test -f /sys/fs/cgroup/cpu.max; then echo "ER07_ENV cpu_max=$(cat /sys/fs/cgroup/cpu.max)"; fi
+          if test -f /sys/fs/cgroup/memory.max; then echo "ER07_ENV memory_max=$(cat /sys/fs/cgroup/memory.max)"; fi
+          timeout -k 5s 330s python3 bench/er07.py build/er07_benchmark
+      - name: Check threaded benchmark client with TSan where supported
+        timeout-minutes: 4
+        env:
+          TSAN_OPTIONS: halt_on_error=1
+        run: |
+          printf '%s\n' '#include <thread>' 'int main(){std::thread([]{}).join();}' > build/tsan-probe.cpp
+          clang++ -pthread -fsanitize=thread build/tsan-probe.cpp -o build/tsan-probe
+          if ! build/tsan-probe > build/tsan-status.txt 2>&1; then
+            cat build/tsan-status.txt
+            grep -Eq 'unexpected memory mapping|personality\(old_personality|incompatible memory layout' build/tsan-status.txt || exit 1
+            echo "::warning::TSan runtime unsupported on this runner. Race check unexecuted."
+            exit 0
+          fi
+          cmake -S . -B build-tsan -DBUILD_TESTING=OFF -DCMAKE_CXX_COMPILER=clang++ -DCMAKE_BUILD_TYPE=Debug -DCMAKE_CXX_FLAGS="-fsanitize=thread -fno-omit-frame-pointer"
+          cmake --build build-tsan --target er07_benchmark --parallel 2
+          PYTHONPATH=bench python3 - <<'PY'
+          import er07, tempfile
+          from pathlib import Path
+          with tempfile.TemporaryDirectory() as tmp:
+              row = er07.run_trial('build-tsan/er07_benchmark', 19400, Path(tmp), 1, 2, 'uniform', 4, 3, 32)
+              if row['completed'] != 100 or row['errors']:
+                  raise SystemExit("incomplete TSan run")
+              print("TSan four-worker trial completed")
+          PY
