@@ -18,7 +18,7 @@ enum class Kind : unsigned { poll, client_poll, turn, timer, service, dispatch, 
   directory_sync, recovery_sync, parent_sync,
   core, apply, restore, compact, reply, role, read, send, connect, lifetime,
   attempt, timeout, peer_drop, admission_drop, listener, call, proposal, queued, sent,
-  received, decision, count };
+  received, decision, before, after, ready, observer, count };
 
 struct Site {
   std::uint64_t group{};
@@ -38,6 +38,8 @@ struct Event {
   Ns reference{};
   std::uint64_t bytes{};
   Correlation key{};
+  std::uint64_t generation{};
+  int fd{-1}, interest{};
 };
 
 // Bin zero holds zero. Bin k covers [2^(k-1), 2^k) nanoseconds.

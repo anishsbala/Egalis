@@ -18,8 +18,8 @@ inline Ns stamp(std::chrono::steady_clock::time_point t) noexcept {
 }
 
 template<class Call>
-Event measure_poll(Kind kind, Site site, int timeout, Call call) {
-  Event e{.kind=kind, .site=site, .requested=timeout};
+Event measure_poll(Kind kind, Site site, int timeout, Call call, Ns reference = 0) {
+  Event e{.kind=kind, .site=site, .requested=timeout, .reference=reference};
   e.begin = now();
   e.result = call();
   const int saved = errno;

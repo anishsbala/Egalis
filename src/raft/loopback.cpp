@@ -5,6 +5,7 @@
 extern "C" void er10_loopback() {}
 #endif
 #ifdef EGALIS_ER10_PROBE
+#include "probe.hpp"
 extern "C" void er10_probe() {}
 #endif
 #include "egalis/raft/client.hpp"
@@ -45,6 +46,9 @@ sockaddr_in address(const Cluster& c, Node node) {
 int tcp() { return socket(AF_INET, SOCK_STREAM | SOCK_NONBLOCK | SOCK_CLOEXEC, 0); }
 
 struct Socket {
+#ifdef EGALIS_ER10_PROBE
+  const std::uint64_t generation = ++er10::next_socket;
+#endif
 #ifdef EGALIS_ER10
   std::optional<er10::Interval> lifetime;
 #endif
@@ -325,7 +329,13 @@ class Server {
 
 #ifdef EGALIS_ER10
   void service(Connection& ch, short events, er10::Interval& turn) {
-    if (er10::check_expiry(Clock::now(), ch.expires, turn)) {
+    const bool expired = er10::check_expiry(Clock::now(), ch.expires, turn);
+#ifdef EGALIS_ER10_PROBE
+    const bool writing = ch.phase == Phase::replying || ch.phase == Phase::peer;
+    if (sampled) mark(ch.socket, *sampled, !expired && sampled->fd == ch.socket.fd &&
+                      sampled->events == (writing ? POLLOUT : POLLIN));
+#endif
+    if (expired) {
       if (ch.phase == Phase::peer) {
         er10::Interval dropped(er10::Kind::peer_drop, site(), 0, 3);
       }
@@ -388,6 +398,34 @@ class Server {
       throw std::runtime_error("cannot listen on configured loopback port");
   }
 
+#ifdef EGALIS_ER10_PROBE
+  Server* opposite{};
+  std::optional<pollfd> sampled;
+  er10::Ns pending_ref{};
+
+  void observe_opposite(er10::Kind kind, er10::Ns ref) {
+    const int saved = errno;
+    er10::Interval cost(er10::Kind::observer, site(), ref);
+    er10::Scratch scratch;
+    scratch.add(listener.fd, POLLIN, listener.generation);
+    for (const auto& ch : channels) {
+      const bool write = ch.phase == Phase::replying || ch.phase == Phase::peer;
+      if (write && ch.packet.cursor >= ch.packet.bytes.size()) continue;
+      scratch.add(ch.socket.fd, write ? POLLOUT : POLLIN, ch.socket.generation);
+    }
+    scratch.sample(kind, site(), ref);
+    pending_ref = ref;
+    errno = saved;
+  }
+
+  void mark(const Socket& socket, const pollfd& p, bool valid) const {
+    const auto t = er10::now();
+    er10::emit({.begin=t, .end=t, .kind=er10::Kind::ready, .site=site(),
+                .result=p.revents, .error=valid ? 0 : -1, .reference=pending_ref,
+                .generation=socket.generation, .fd=p.fd, .interest=p.events});
+  }
+#endif
+
   void turn(int wait_ms) {
 #ifdef EGALIS_ER10
     er10::Context context(site());
@@ -407,8 +445,16 @@ class Server {
       polls.push_back({ch.socket.fd, static_cast<short>(write ? POLLOUT : POLLIN), 0});
     }
 #ifdef EGALIS_ER10
+    er10::Ns ref{};
+#ifdef EGALIS_ER10_PROBE
+    ref = ++er10::next_wait;
+    if (opposite) opposite->observe_opposite(er10::Kind::before, ref);
+#endif
     const auto wait = er10::measure_poll(er10::Kind::poll, site(), wait_ms,
-        [&]{ return poll(polls.data(), polls.size(), wait_ms); });
+        [&]{ return poll(polls.data(), polls.size(), wait_ms); }, ref);
+#ifdef EGALIS_ER10_PROBE
+    if (opposite) opposite->observe_opposite(er10::Kind::after, ref);
+#endif
     if (wait.result > 0) turn_time.event.result |= 2;
     if (wait.result < 0) {
 #else
@@ -424,12 +470,21 @@ class Server {
       er10::Interval serviced(er10::Kind::service, site(),
                               polls[i].revents ? wait.end : 0, static_cast<int>(ch.phase));
       serviced.event.requested = polls[i].revents;
+#ifdef EGALIS_ER10_PROBE
+      sampled = polls[i];
+#endif
       service(ch, polls[i].revents, turn_time);
+#ifdef EGALIS_ER10_PROBE
+      sampled.reset();
+#endif
 #else
       service(ch, polls[i].revents);
 #endif
     }
     channels.remove_if([](const auto& ch) { return ch.phase == Phase::closed; });
+#ifdef EGALIS_ER10_PROBE
+    mark(listener, polls.front(), true);
+#endif
     if (polls.front().revents & POLLIN) {
 #ifdef EGALIS_ER10
       er10::Interval accepted(er10::Kind::accept, site(), wait.end);
@@ -472,6 +527,10 @@ void serve(const Split& pair, Node self, const std::filesystem::path& path, Open
     throw std::invalid_argument("expected a storage path prefix");
   Server left(pair.cluster(Group{1}), self, path.string() + ".g1", mode);
   Server right(pair.cluster(Group{2}), self, path.string() + ".g2", mode);
+#ifdef EGALIS_ER10_PROBE
+  left.opposite = &right;
+  right.opposite = &left;
+#endif
   while (!stopping) {
     left.turn(5);
     right.turn(5);
