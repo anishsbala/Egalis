@@ -1,4 +1,4 @@
-#include "egalis/raft/wire.hpp"
+#include "egalis/raft/loopback.hpp"
 #include <gtest/gtest.h>
 
 namespace egalis::raft::wire {
@@ -82,3 +82,67 @@ TEST(RaftWire, FramingAndResourceBounds) {
 }
 }
 }  // namespace egalis::raft::wire
+
+namespace egalis::raft::wire {
+namespace {
+TEST(MultiRaft, Endpoints) {
+  loopback::Split pair{3,65530};
+  EXPECT_EQ(pair.cluster(Group{1}).base, 65530u);
+  EXPECT_EQ(pair.cluster(Group{2}).base, 65533u);
+  EXPECT_THROW(pair.cluster(Group{3}), std::invalid_argument);
+  EXPECT_THROW((loopback::Split{5,65527}), std::invalid_argument);
+  EXPECT_THROW((loopback::Split{4,2000}), std::invalid_argument);
+  EXPECT_THROW((loopback::Split{3,1023}), std::invalid_argument);
+  EXPECT_THROW((loopback::Split{3,UINT32_MAX}), std::invalid_argument);
+}
+
+TEST(MultiRaft, UnsignedSplit) {
+  EXPECT_EQ(partition(""), Group{1});
+  for (unsigned i = 0; i < 256; ++i)
+    EXPECT_EQ(partition(std::string(1, static_cast<char>(i)) + "z"), Group{i < 109 ? 1u : 2u});
+}
+
+TEST(MultiRaft, LayoutAndGroupFence) {
+  const codec::Identity a{Group{1}, self, local.voters, Layout::split};
+  const codec::Identity b{Group{2}, self, local.voters, Layout::split};
+  const codec::Identity single{a.group, self, local.voters};
+  const codec::Identity five{a.group, self, {Node{1}, self, Node{3}, Node{4}, Node{5}}, Layout::split};
+  for (const auto& m : std::vector<Message>{Vote{Term{0}, Index{0}}, VoteReply{true}, AppendReply{1,true}}) {
+    const Envelope e{a.group, Node{1}, self, Term{42}, m};
+    auto bytes = encode(e, a);
+    EXPECT_NO_THROW(decode(bytes, a));
+    EXPECT_THROW(decode(bytes, single), std::invalid_argument);
+    EXPECT_THROW(decode(bytes, b), std::invalid_argument);
+    EXPECT_THROW(decode(bytes, five), std::invalid_argument);
+    EXPECT_THROW(decode(encode(e), a), std::invalid_argument);
+  }
+  auto image = codec::encode(a, {});
+  EXPECT_THROW(codec::decode(single, image), std::invalid_argument);
+  EXPECT_THROW(codec::decode(b, image), std::invalid_argument);
+  EXPECT_THROW(codec::decode(a, codec::encode(single, {})), std::invalid_argument);
+}
+
+TEST(MultiRaft, ChecksEveryKeyBeforeDispatchOrReplay) {
+  const codec::Identity a{Group{1}, self, local.voters, Layout::split};
+  const Request read{1,1,kv::Get{"left"}};
+  const Entry entry{Term{1}, read};
+  Snapshot snap{Index{1}, Term{1}, {}, {{{1,1}, {read.command, kv::GetResult{}}}}};
+  for (const Frame& frame : std::vector<Frame>{
+      Propose{a.group,self,read}, Response{a.group,self,Index{1},true,read,kv::GetResult{}},
+      Envelope{a.group,Node{1},self,Term{1},Append{1,Index{0},Term{0},{entry,entry},Index{0}}},
+      Envelope{a.group,Node{1},self,Term{1},InstallSnapshot{1,snap}}}) {
+    auto bytes = encode(frame, a);
+    EXPECT_NO_THROW(decode(bytes, a));
+    bytes.at(bytes.rfind("left")) = 'z';
+    EXPECT_THROW(decode(bytes, a), std::invalid_argument);
+  }
+  Persistent p{Term{1},{},{entry},snap.index,snap};
+  EXPECT_EQ(codec::decode(a, codec::encode(a,p)), p);
+  p.log.front().request = request;
+  EXPECT_THROW(codec::encode(a,p), std::invalid_argument);
+  p.log.clear();
+  p.snapshot.cache.begin()->second.first = kv::Get{"z"};
+  EXPECT_THROW(codec::encode(a,p), std::invalid_argument);
+}
+}
+}

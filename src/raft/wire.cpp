@@ -106,9 +106,29 @@ std::size_t length(std::string_view header) {
   return size;
 }
 
+namespace {
+void validate_route(const Frame& frame, const codec::Identity& id) {
+  std::visit([&](const auto& f) { require(f.group == id.group); }, frame);
+  if (auto rpc = std::get_if<Envelope>(&frame)) {
+    if (auto a = std::get_if<Append>(&rpc->body)) id.validate(a->entries);
+    if (auto s = std::get_if<InstallSnapshot>(&rpc->body)) id.validate(s->snapshot);
+  } else if (auto p = std::get_if<Propose>(&frame)) {
+    id.validate(p->request.command);
+  } else if (auto reply = std::get_if<Response>(&frame); reply && reply->completed) {
+    id.validate(reply->completed->command);
+  }
+}
+}  // namespace
+
 std::string encode(const Frame& frame) {
+  return encode(frame, {std::visit([](const auto& f) { return f.group; }, frame), Node{1}, {}});
+}
+
+std::string encode(const Frame& frame, const codec::Identity& id) {
+  validate_route(frame, id);
   codec::Writer w;
-  w.number(version);
+  w.number(version + id.split());
+  if (id.split()) w.number(id.voters.size());
   std::visit([&](const auto& f) { w.number(f.group.value()); }, frame);
   if (auto rpc = std::get_if<Envelope>(&frame)) {
     w.number(rpc->to.value());
@@ -165,7 +185,9 @@ std::string encode(const Frame& frame) {
 Frame decode(std::string_view bytes, const codec::Identity& id) {
   require(length(bytes.substr(0, 8)) == bytes.size() - 8);
   codec::Reader r(bytes.substr(8));
-  require(r.number() == version && Group{r.number()} == id.group && Node{r.number()} == id.self);
+  require(r.number() == version + id.split());
+  if (id.split()) require(r.number() == id.voters.size());
+  require(Group{r.number()} == id.group && Node{r.number()} == id.self);
   auto tag = r.number();
   Frame frame = Status{id.group, id.self};
   if (tag == response) {
@@ -183,6 +205,7 @@ Frame decode(std::string_view bytes, const codec::Identity& id) {
     frame = Envelope{id.group, from, id.self, term, message(r, tag, term)};
   }
   r.finish();
+  validate_route(frame, id);
   return frame;
 }
 }  // namespace egalis::raft::wire

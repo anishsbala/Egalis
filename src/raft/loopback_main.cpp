@@ -34,21 +34,29 @@ void value(const std::optional<std::string>& text) {
 
 int run(int argc, char** argv) {
   if (argc < 6) throw std::invalid_argument("expected group count base-port mode args...");
-  loopback::Cluster c{Group{number(argv[1])}, number<unsigned>(argv[2]), number<unsigned>(argv[3])};
+  const unsigned count = number<unsigned>(argv[2]), base = number<unsigned>(argv[3]);
+  const bool split = std::string_view(argv[1]) == "split";
+  auto cluster = [&] { return loopback::Cluster{Group{number(argv[1])}, count, base}; };
+  auto pair = [&] { return loopback::Split{count, base}; };
   const std::string_view mode = argv[4];
   if ((mode == "create" || mode == "recover") && argc == 7) {
-    loopback::serve(c, Node{number(argv[5])}, argv[6], mode == "create" ? Open::create : Open::recover);
+    Node self{number(argv[5])};
+    auto open = mode == "create" ? Open::create : Open::recover;
+    if (split) loopback::serve(pair(), self, argv[6], open);
+    else loopback::serve(cluster(), self, argv[6], open);
     return 0;
   }
-  if (mode == "status" && argc == 6) {
+  if (mode == "status" && argc == (split ? 7 : 6)) {
+    auto c = split ? pair().cluster(Group{number(argv[6])}) : cluster();
     auto s = loopback::status(c, Node{number(argv[5])});
     if (!s) return 2;
     std::cout << (s->leader ? "leader" : "other") << " applied " << s->applied.value() << '\n';
     return 0;
   }
-  if (mode != "call" || argc < 9) throw std::invalid_argument("invalid mode or argument count");
+  if (mode != "call" || argc < 9) throw std::invalid_argument("invalid mode or arguments (transactions, membership changes and migration unsupported)");
   Request req{number(argv[5]), number(argv[6]), command(argc, argv)};
-  auto response = loopback::call(c, req, std::chrono::seconds(5));
+  auto response = split ? loopback::call(pair(), req, std::chrono::seconds(5))
+                        : loopback::call(cluster(), req, std::chrono::seconds(5));
   if (!response) {
     std::cout << "unknown\n";
     return 2;

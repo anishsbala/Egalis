@@ -19,18 +19,6 @@ namespace egalis::raft::loopback {
 using namespace std::chrono_literals;
 using Clock = std::chrono::steady_clock;
 
-Cluster::Cluster(Group g, unsigned n, unsigned port) : group(g), count(n), base(port) {
-  if ((n != 3 && n != 5) || port < 1024 || port > 65536 - n)
-    throw std::invalid_argument("need 3 or 5 contiguous unprivileged ports");
-}
-
-codec::Identity Cluster::identity(Node self) const {
-  if (self.value() > count) throw std::invalid_argument("unknown replica");
-  codec::Identity id{group, self, {}};
-  for (unsigned i = 1; i <= count; ++i) id.voters.emplace_back(i);
-  return id;
-}
-
 namespace {
 volatile std::sig_atomic_t stopping = 0;
 void stop(int) { stopping = 1; }
@@ -92,7 +80,7 @@ struct Packet {
 std::optional<wire::Response> exchange_frame(const Cluster& cluster, Node node,
                                              const wire::Frame& input, Clock::time_point until) {
   const auto id = cluster.identity(node);
-  Packet out{wire::encode(input)}, in;
+  Packet out{wire::encode(input, id)}, in;
   Socket socket(tcp());
   if (!socket.dial(address(cluster, node))) return {};
   while (Clock::now() < until) {
@@ -145,7 +133,7 @@ class Server {
       channels.pop_back();
       return;
     }
-    ch.packet.bytes = wire::encode(envelope);
+    ch.packet.bytes = wire::encode(envelope, id);
   }
 
   void answer(Connection& ch, const Reply* reply = nullptr) {
@@ -154,7 +142,7 @@ class Server {
       response.completed = reply->request;
       response.result = reply->result;
     }
-    ch.packet = Packet{wire::encode(response)};
+    ch.packet = Packet{wire::encode(response, id)};
     ch.phase = Phase::replying;
   }
 
@@ -172,7 +160,7 @@ class Server {
         if (ch.phase == Phase::waiting && ch.request == reply.request) answer(ch, &reply);
     }
     if (prior != core.role())
-      std::cerr << "member " << id.self.value() << " term " << core.state().term.value()
+      std::cerr << "group " << id.group.value() << " member " << id.self.value() << " term " << core.state().term.value()
                 << " role " << static_cast<int>(core.role()) << '\n';
     for (const auto& msg : effects.send) send_peer(msg);
     if (app.applied().value() - core.state().snapshot.index.value() >= 16)
@@ -233,32 +221,30 @@ class Server {
       throw std::runtime_error("cannot listen on configured loopback port");
   }
 
-  void run() {
-    while (!stopping) {
-      if (Clock::now() >= deadline) step(*timer);
-      std::vector<pollfd> polls{{listener.fd, POLLIN, 0}};
-      for (auto& ch : channels) {
-        const bool write = ch.phase == Phase::replying || ch.phase == Phase::peer;
-        polls.push_back({ch.socket.fd, static_cast<short>(write ? POLLOUT : POLLIN), 0});
-      }
-      if (poll(polls.data(), polls.size(), 10) < 0) {
-        if (errno == EINTR) continue;
-        throw std::runtime_error("poll failed");
-      }
-      auto it = channels.begin();
-      for (std::size_t i = 1; i < polls.size(); ++i) {
-        auto& ch = *it++;
-        service(ch, polls[i].revents);
-      }
-      channels.remove_if([](const auto& ch) { return ch.phase == Phase::closed; });
-      if (polls.front().revents & POLLIN) {
-        int fd = accept4(listener.fd, nullptr, nullptr, SOCK_NONBLOCK | SOCK_CLOEXEC);
-        if (fd >= 0) {
-          if (channels.size() < incoming) channels.emplace_back(fd);
-          else close(fd);
-        } else if (!retry() && errno != ECONNABORTED) {
-          throw std::runtime_error("accept failed");
-        }
+  void turn(int wait_ms) {
+    if (Clock::now() >= deadline) step(*timer);
+    std::vector<pollfd> polls{{listener.fd, POLLIN, 0}};
+    for (auto& ch : channels) {
+      const bool write = ch.phase == Phase::replying || ch.phase == Phase::peer;
+      polls.push_back({ch.socket.fd, static_cast<short>(write ? POLLOUT : POLLIN), 0});
+    }
+    if (poll(polls.data(), polls.size(), wait_ms) < 0) {
+      if (errno == EINTR) return;
+      throw std::runtime_error("poll failed");
+    }
+    auto it = channels.begin();
+    for (std::size_t i = 1; i < polls.size(); ++i) {
+      auto& ch = *it++;
+      service(ch, polls[i].revents);
+    }
+    channels.remove_if([](const auto& ch) { return ch.phase == Phase::closed; });
+    if (polls.front().revents & POLLIN) {
+      int fd = accept4(listener.fd, nullptr, nullptr, SOCK_NONBLOCK | SOCK_CLOEXEC);
+      if (fd >= 0) {
+        if (channels.size() < incoming) channels.emplace_back(fd);
+        else close(fd);
+      } else if (!retry() && errno != ECONNABORTED) {
+        throw std::runtime_error("accept failed");
       }
     }
   }
@@ -268,7 +254,27 @@ class Server {
 void serve(const Cluster& c, Node self, const std::filesystem::path& path, Open mode) {
   std::signal(SIGTERM, stop);
   std::signal(SIGINT, stop);
-  Server(c, self, path, mode).run();
+  if (c.layout != Layout::single) throw std::invalid_argument("use Split for a split host");
+  Server server(c, self, path, mode);
+  while (!stopping) server.turn(10);
+}
+
+void serve(const Split& pair, Node self, const std::filesystem::path& path, Open mode) {
+  std::signal(SIGTERM, stop);
+  std::signal(SIGINT, stop);
+  if (!path.has_filename() || path.filename() == "." || path.filename() == "..")
+    throw std::invalid_argument("expected a storage path prefix");
+  Server left(pair.cluster(Group{1}), self, path.string() + ".g1", mode);
+  Server right(pair.cluster(Group{2}), self, path.string() + ".g2", mode);
+  while (!stopping) {
+    left.turn(5);
+    right.turn(5);
+  }
+}
+
+std::optional<wire::Response> call(const Split& pair, const Request& req,
+                                   std::chrono::milliseconds timeout) {
+  return call(pair.cluster(route(req)), req, timeout);
 }
 
 std::optional<wire::Response> status(const Cluster& c, Node node) {
@@ -277,6 +283,7 @@ std::optional<wire::Response> status(const Cluster& c, Node node) {
 
 std::optional<wire::Response> call(const Cluster& c, const Request& req,
                                    std::chrono::milliseconds timeout) {
+  c.identity(Node{1}).validate(req.command);
   auto deadline = Clock::now() + timeout;
   while (Clock::now() < deadline) {
     for (unsigned i = 1; i <= c.count && Clock::now() < deadline; ++i) {

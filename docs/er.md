@@ -223,3 +223,15 @@ Resumed at e035932 after an agent usage interruption. The local and draft
 heads agreed and issue #5 was checked through ER-04. Added a separate Linux
 Release job for process integration with a required CTest label and the
 remaining Release tests. The Debug matrix still runs the complete suite.
+
+ER-05 at 4f38900 passed [PR CI](https://github.com/anishsbala/Egalis/actions/runs/52659621063) and [push CI](https://github.com/anishsbala/Egalis/actions/runs/52659614809).
+Linux Debug and Release passed all 170 checks, including 25-attempt histories on 3 and 5 real processes. Trusted loopback and capacity limits apply.
+
+## ER-06 static Multi-Raft brief
+
+Use two fixed ranges split at unsigned first byte 0x6d (empty left).
+Host both in each process. Bind layout to wire and WAL, check client and
+replication keys, separate timers and bounded queues. Alternate bounded
+poll turns, assuming completing storage. Prove isolation with different
+leaders, stalled group, host restart and independent histories in actual
+processes and deterministic schedules. Preserve single-group behavior.

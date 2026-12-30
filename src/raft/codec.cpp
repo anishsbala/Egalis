@@ -18,6 +18,28 @@ std::uint32_t crc(std::string_view bytes) {
 }
 }  // namespace
 
+bool Identity::split() const {
+  if (layout == Layout::single) return false;
+  require(layout == Layout::split && group.value() <= 2 &&
+          (voters.size() == 3 || voters.size() == 5) && self.value() <= voters.size());
+  for (std::size_t i = 0; i < voters.size(); ++i) require(voters[i].value() == i + 1);
+  return true;
+}
+
+void Identity::validate(const kv::Command& command) const {
+  if (split()) std::visit([&](const auto& op) { require(partition(op.key) == group); }, command);
+}
+
+void Identity::validate(const Snapshot& s) const {
+  if (!split()) return;
+  for (const auto& item : s.values) require(partition(item.first) == group);
+  for (const auto& item : s.cache) validate(item.second.first);
+}
+
+void Identity::validate(const std::vector<Entry>& entries) const {
+  if (split()) for (const auto& entry : entries) validate(entry.request.command);
+}
+
 void Writer::number(std::uint64_t n) {
   require(data_.size() <= max_bytes - 8);
   for (int shift = 56; shift >= 0; shift -= 8)
@@ -173,7 +195,9 @@ Snapshot Reader::snapshot() {
 
 std::string encode(const Identity& id, const Persistent& p) {
   Writer w;
-  w.number(version);
+  id.validate(p.snapshot);
+  id.validate(p.log);
+  w.number(version + id.split());
   w.number(id.group.value());
   w.number(id.self.value());
   w.number(id.voters.size());
@@ -195,7 +219,7 @@ Persistent decode(const Identity& id, std::string_view bytes) {
   require(footer.number() == body.size() &&
           footer.number() == crc(bytes.substr(0, bytes.size() - 8)));
   Reader r(body);
-  require(r.number() == version && r.number() == id.group.value() &&
+  require(r.number() == version + id.split() && r.number() == id.group.value() &&
           r.number() == id.self.value() && r.number() == id.voters.size());
   for (Node node : id.voters) require(r.number() == node.value());
   Persistent p;
@@ -205,6 +229,8 @@ Persistent decode(const Identity& id, std::string_view bytes) {
   p.snapshot = r.snapshot();
   p.log = r.entries();
   r.finish();
+  id.validate(p.snapshot);
+  id.validate(p.log);
   return p;  // Core validates term, vote, commit and suffix before Start.
 }
 }  // namespace egalis::raft::codec

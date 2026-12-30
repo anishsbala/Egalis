@@ -141,3 +141,94 @@ with unknown outcomes. An uncommitted final entry may stay pending
 after leadership changes because there is no room for a new-term entry.
 Use fresh disposable clusters for additional runs. This is a bounded
 correctness demo with no production availability guarantee.
+
+## Static Multi-Raft
+
+Use `split` in place of the numeric GROUP argument for two groups per
+process. Every host uses the same count (3 or 5) and base port. Group 1
+owns the empty key and every key whose first **unsigned byte** is less
+than 0x6d. Group 2 owns all other keys, including `m` and keys starting
+with high bytes. No locale or hash is involved. The C++ API accepts
+embedded zeros, while shell arguments cannot carry them.
+
+Each group has voters 1 through count. Member i listens on loopback
+at base+i-1 for group 1 and base+count+i-1 for group 2. Reserve the
+entire consecutive block of 2*count ports in 1024 through 65535. No
+overlap with other clusters is permitted. There is **no cluster UUID**.
+Never reuse ports with stale peers or clients, or mix storage from
+different runs, even with identical counts. Keep all group identities,
+membership, storage prefixes and addresses fixed. Split mode uses
+EGALTCP version 2 with a voter count immediately before group and
+EGALWAL version 2 with the existing explicit voter list. Both versions
+bind the split at 0x6d. The numeric single-group mode retains version 1
+and its original wire and storage formats. Neither mode accepts the
+other's records. Split mode checks ownership on proposals, responses,
+replicated entries, snapshot values and every cached command, including
+absent GETs, before dispatch or recovery.
+
+After the Linux build above, run this example in Bash with ports
+18200-18205 free. Each host uses sibling WAL directories ending in
+`.g1` and `.g2` under the same trusted parent.
+
+```bash
+n=3 base=18200
+root=$(mktemp -d) || exit 1
+echo "Keep $root for recovery"
+split_cli() { ./build/egalis_loopback split "$n" "$base" "$@"; }
+host() {
+  ./build/egalis_loopback split "$n" "$base" "$1" "$2" "$root/$2" \
+    >>"$root/member-$2.log" 2>&1 &
+  pid[$2]=$!
+}
+for ((i=1; i<=n; i++)); do host create "$i"; done
+split_cli call 7 1 CAS-ABSENT l left
+split_cli call 7 1 CAS-ABSENT m right
+for ((i=1; i<=n; i++)); do
+  for g in 1 2; do echo "member $i group $g"; split_cli status "$i" "$g"; done
+done
+kill -KILL "${pid[1]}"
+wait "${pid[1]}" || true
+split_cli call 7 2 PUT l newer
+split_cli call 7 2 GET m
+host recover 1
+split_cli call 7 1 CAS-ABSENT l left  # original cached exchange
+split_cli call 7 3 GET l              # newer
+for ((i=1; i<=n; i++)); do kill -TERM "${pid[$i]}"; done
+wait
+```
+
+`status NODE GROUP` is advisory for the specified group only.
+`call` selects the group from the key, then searches that group's
+voters. A request identity is (group, client, sequence). Reuse across
+groups is independent. Retry an unknown result with the exact same IDs
+and command, including the key. A different key may select another
+group and execute a new operation. The API rejects multi-key operations,
+transactions, membership changes and migration. There is no cross-group
+order, atomicity or consistent multi-key read.
+
+Each group has its own election timer, quorum, log, apply index, KV
+state, request cache and connection limits. The 512-position lifetime
+capacity applies to each group separately. One thread alternates a
+bounded pass per group with at most 5 ms poll waiting each, including
+when a group lacks quorum. The fairness assumption is that CPU turns,
+logging and synchronous storage calls complete promptly and the healthy
+group has timely majority connectivity and bounded load. A network
+partition can stall one group independently. Slow fsync can delay both.
+Fatal storage errors stop the whole host. SIGKILL affects both groups.
+Crash consistency applies to each WAL independently. Creation of both
+directories is not atomic. Never repair incomplete provisioning by
+creating an empty replacement for a live replica.
+
+Run `ctest --test-dir build -R 'MultiRaft|er06_integration' -V --no-tests=error`.
+The deterministic schedule fires group-specific timers, drops left
+traffic, reboots both cells of a host from encoded images and checks
+retries and final replicated state. The serial Linux test needs six
+free ports starting at 27000 + 6 * (test PID modulo 800). It forks three
+hosts and uses a test-only link wrapper for peer connect failures with
+private control and acknowledgement pipes. It forces a left re-election
+if leaders coincide, checks distinct serving leaders and a left stall
+during right progress, then heals, kills and recovers a host, restarts
+all hosts and checks cached CAS and later values. The ER-03 checker
+partitions observed attempts by group and key. CLI smoke calls use
+other keys. The production binary has no fault controls. As for ER-05,
+a hard timeout may leave the printed temporary directory behind.

@@ -18,6 +18,7 @@ using Frame = std::variant<Envelope, Propose, Status, Response>;
 void validate(const Persistent&);
 std::size_t length(std::string_view header);
 std::string encode(const Frame&);
+std::string encode(const Frame&, const codec::Identity&);
 // For responses the identity names the expected server.
 Frame decode(std::string_view, const codec::Identity&);
 }  // namespace egalis::raft::wire

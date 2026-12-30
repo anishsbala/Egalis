@@ -11,8 +11,8 @@
     "ER-02": "verified",
     "ER-03": "verified within bounds",
     "ER-04": "verified under ADR 0003",
-    "ER-05": "Linux verification pending",
-    "ER-06": "pending",
+    "ER-05": "verified within documented bounds",
+    "ER-06": "Linux verification pending",
     "ER-07": "pending",
     "ER-08": "pending"
   },
@@ -114,8 +114,8 @@
     "snapshot.red",
     "wal.red"
   ],
-  "next": "Verify ER-05 Linux integration, Debug matrix and Release before ER-06",
-  "head": "e035932cdb93209be66eac108bcb2ecb0a5fd665",
+  "next": "ER-06 integration, exact revision CI then ER-07",
+  "head": "4f3890001858c47dd7d510571233a11cc73411aa",
   "review": "ER-00 native audit: specification and quality pass after one documentation repair (exact Windows commands and clean initial status).",
   "core": {
     "base": "6886cf578b8cc9a24b3d558b61b06a96bdc0a5fe",
@@ -205,6 +205,12 @@
       "head": "e035932cdb93209be66eac108bcb2ecb0a5fd665",
       "ciUpdated": "2026-12-29T21:19:37Z",
       "ci": "https://github.com/anishsbala/Egalis/actions/runs/52615791884"
+    },
+    {
+      "task": "ER-05",
+      "head": "4f3890001858c47dd7d510571233a11cc73411aa",
+      "ciUpdated": "2026-12-30T02:05:43Z",
+      "ci": "https://github.com/anishsbala/Egalis/actions/runs/52659621063"
     }
   ],
   "interruptions": [
@@ -222,6 +228,15 @@
     "review": "native transport_review passed pre-CI. Corrected response tag and separate CLI absent form.",
     "local": "ER-00 commands exit 0 Debug 165/165 4.58s Release 165/165 4.56s including 4 wire cases",
     "red": "build/er05-red.log SHA256 1869A8A8143F95015FFB8B1A541166AED6B7E21497C74B74350335CFD51E8556 missing wire interface; negative controls reject malformed frames",
-    "limits": "trusted loopback only, 512 absolute log positions, 128-byte keys and values"
+    "limits": "trusted loopback only, 512 absolute log positions, 128-byte keys and values",
+    "linux": "170/170 Debug x4 and 1 process + 169 remaining Release, 25 history attempts each on 3 and 5 voters, integration 8.93s"
+  },
+  "groups": {
+    "base": "4f3890001858c47dd7d510571233a11cc73411aa",
+    "implementer": "native groups, groups_design specialist",
+    "review": "native split_review specification and quality pass; guide preserved and extended after encoding error",
+    "local": "ER-00 commands exit 0 Debug 170/170 6.83s Release 170/170 3.52s, 5/5 focused independently rerun",
+    "red": "build/er06-red.log SHA256 163D588E1780C7C80BE9C9B4559BEFA75AA0A25221D1A1693187B0E74E493CA5 and build/er06-host-red.log missing interfaces, negative routing tests retained",
+    "limits": "two fixed ranges, same voter hosts, independent queues and storage, fairness assumes completing sync"
   }
 }
