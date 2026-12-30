@@ -1,4 +1,11 @@
 #include "egalis/raft/loopback.hpp"
+#ifdef EGALIS_ER10
+#include "observe.hpp"
+extern "C" void er10_loopback() {}
+#endif
+#ifdef EGALIS_ER10_PROBE
+extern "C" void er10_probe() {}
+#endif
 #include "egalis/raft/client.hpp"
 
 #ifdef EGALIS_PROFILE_LOOPBACK

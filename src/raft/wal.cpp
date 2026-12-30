@@ -1,4 +1,8 @@
 #include "egalis/raft/wal.hpp"
+#ifdef EGALIS_ER10
+#include "observe.hpp"
+extern "C" void er10_wal() {}
+#endif
 
 #include <algorithm>
 #include <cerrno>

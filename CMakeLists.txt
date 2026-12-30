@@ -36,6 +36,20 @@ if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
   target_compile_definitions(er07_benchmark PRIVATE EGALIS_PROFILE_LOOPBACK)
   target_link_libraries(er07_benchmark PRIVATE egalis_raft Threads::Threads)
   target_link_options(er07_benchmark PRIVATE -Wl,--wrap=fsync)
+  # Keep A and normal targets intact. No archive containing plain WAL
+  # or loopback objects is linked into B or B+.
+  add_library(er10_shared STATIC src/raft/core.cpp src/raft/client.cpp
+    src/raft/codec.cpp src/raft/wire.cpp)
+  target_link_libraries(er10_shared PUBLIC egalis_kv)
+  foreach(variant IN ITEMS profile plus)
+    add_executable(er10_${variant} bench/benchmark.cpp src/raft/loopback.cpp src/raft/wal.cpp)
+    target_include_directories(er10_${variant} PRIVATE bench)
+    target_compile_definitions(er10_${variant} PRIVATE EGALIS_PROFILE_LOOPBACK EGALIS_ER10)
+    target_link_libraries(er10_${variant} PRIVATE er10_shared Threads::Threads)
+    target_link_options(er10_${variant} PRIVATE -Wl,--wrap=fsync
+      "-Wl,-Map,$<TARGET_FILE:er10_${variant}>.map")
+  endforeach()
+  target_compile_definitions(er10_plus PRIVATE EGALIS_ER10_PROBE)
 endif()
 
 add_library(egalis_foundation
@@ -93,6 +107,11 @@ if(BUILD_TESTING)
     target_link_libraries(egalis_wal_tests PRIVATE egalis_raft egalis_history GTest::gtest_main)
     target_link_options(egalis_wal_tests PRIVATE -Wl,--wrap=fsync)
     gtest_discover_tests(egalis_wal_tests PROPERTIES TIMEOUT 60)
+    find_package(Python3 REQUIRED COMPONENTS Interpreter)
+    add_test(NAME er10_linkage COMMAND ${Python3_EXECUTABLE}
+      ${CMAKE_SOURCE_DIR}/bench/test_link.py ${CMAKE_NM}
+      $<TARGET_FILE:egalis_loopback> $<TARGET_FILE:er07_benchmark>
+      $<TARGET_FILE:er10_profile> $<TARGET_FILE:er10_plus>)
   endif()
   execute_process(COMMAND git rev-parse HEAD WORKING_DIRECTORY "${CMAKE_SOURCE_DIR}"
     OUTPUT_VARIABLE raft_revision OUTPUT_STRIP_TRAILING_WHITESPACE)
