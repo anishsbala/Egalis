@@ -173,6 +173,18 @@
         52806159012
       ],
       "result": "Linux 207 x4, Release 2+205. Model, admission and TSan passed."
+    },
+    {
+      "id": "ER-10B.2",
+      "review": "reactor_code found cursor starvation, resolved via list splice and rechecked. reactor_test checked direct fork linkage, pressure and survivor fixture. Added actual recv order oracle. Include snapshot residual with dispatch.",
+      "evidence": "Absent reactor control. Windows Debug and Release 188/188. Python 22 passed. Candidate Linux-only flag, one shared wait and 8 channel callbacks plus one accept per group. No rollout.",
+      "sha": "ce176ff6aa5d54000e83481248842a5c1d875e74",
+      "uniquePending": 15,
+      "ciPassed": [
+        52807608734,
+        52807620784
+      ],
+      "result": "Linux 213 x4 Debug, Release 3+210. Candidate process 4.39s Release. Dual saturation and B/B+/C smoke passed. Model and ER07+B+ TSan passed."
     }
   ],
   "baseline": {
@@ -188,14 +200,14 @@
     ],
     "review": "launch_review confirmed merge, digest, Debug and inventory. Resolved discovery, Release and limits before commit."
   },
-  "next": "Reconcile Linux CI and exercise adverse schedules before comparing candidate.",
+  "next": "Verify storms and candidate TSan. Then pair profiled and plain schedulers.",
   "estimate": [
     65,
     66
   ],
   "current": {
-    "id": "ER-10B.2",
-    "review": "reactor_code found cursor starvation, resolved via list splice and rechecked. reactor_test checked direct fork linkage, pressure and survivor fixture. Added actual recv order oracle. Include snapshot residual with dispatch.",
-    "evidence": "Absent reactor control. Windows Debug and Release 188/188. Python 22 passed. Candidate Linux-only flag, one shared wait and 8 channel callbacks plus one accept per group. No rollout."
+    "id": "ER-10B.3",
+    "review": "storm_review requested actual ephemeral reconnect and observable shutdown discard, rechecked both fixes.",
+    "evidence": "Windows 188/188 both. Forced interrupted readiness, full expiry queue, synchronous delay crossing deadline, repeated elections and process isolation regression. Linux execution pending."
   }
 }

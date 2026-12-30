@@ -97,7 +97,7 @@ jobs:
             exit 0
           fi
           cmake -S . -B build-tsan -DBUILD_TESTING=OFF -DCMAKE_CXX_COMPILER=clang++ -DCMAKE_BUILD_TYPE=Debug -DCMAKE_CXX_FLAGS="-fsanitize=thread -fno-omit-frame-pointer"
-          cmake --build build-tsan --target er07_benchmark er10_plus --parallel 2
+          cmake --build build-tsan --target er07_benchmark er10_plus er10_reactor --parallel 2
           PYTHONPATH=bench python3 - <<'PY'
           import er07, tempfile
           from pathlib import Path
@@ -108,3 +108,4 @@ jobs:
               print("TSan four-worker trial completed")
           PY
           python3 -B bench/smoke_capture.py build-tsan/er10_plus 19700
+          python3 -B bench/smoke_capture.py build-tsan/er10_reactor 19720
