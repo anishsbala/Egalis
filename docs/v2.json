@@ -185,6 +185,18 @@
         52807620784
       ],
       "result": "Linux 213 x4 Debug, Release 3+210. Candidate process 4.39s Release. Dual saturation and B/B+/C smoke passed. Model and ER07+B+ TSan passed."
+    },
+    {
+      "id": "ER-10B.3",
+      "review": "storm_review requested actual ephemeral reconnect and observable shutdown discard, rechecked both fixes.",
+      "evidence": "Windows 188/188 both. Forced interrupted readiness, full expiry queue, synchronous delay crossing deadline, repeated elections and process isolation regression. Linux execution pending.",
+      "sha": "eda96b9b7ed2c33e89ffc3ae8e1dbeb6dbdfe359",
+      "uniquePending": 16,
+      "ciPassed": [
+        52808598978,
+        52808609043
+      ],
+      "result": "Linux 219 x4 Debug Release 3+216. TSan reference B+ and C all ran. All storm controls passed. Model and pressure successful."
     }
   ],
   "baseline": {
@@ -200,14 +212,14 @@
     ],
     "review": "launch_review confirmed merge, digest, Debug and inventory. Resolved discovery, Release and limits before commit."
   },
-  "next": "Verify storms and candidate TSan. Then pair profiled and plain schedulers.",
+  "next": "Check exact push export and both CI conclusions. Independently review evidence before rollout.",
   "estimate": [
     65,
     66
   ],
   "current": {
-    "id": "ER-10B.3",
-    "review": "storm_review requested actual ephemeral reconnect and observable shutdown discard, rechecked both fixes.",
-    "evidence": "Windows 188/188 both. Forced interrupted readiness, full expiry queue, synchronous delay crossing deadline, repeated elections and process isolation regression. Linux execution pending."
+    "id": "ER-10B.4",
+    "review": "comparison_review confirmed treatment isolation and mocked two group routes. Added raw runtime checks to regular CI.",
+    "evidence": "Missing module control. 24 Python controls. 96 cells plus six idle controls pending. See bench/er10b.md for criteria."
   }
 }

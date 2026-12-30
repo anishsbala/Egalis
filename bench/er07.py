@@ -47,7 +47,7 @@ def stop_hosts(hosts):
             host.wait()
 
 
-def run_trial(binary, base, root, trial, groups, workload, clients, voters, payload):
+def execute(binary, base, root, groups, workload, clients, voters, payload):
     common = [binary, str(base), str(voters), str(groups)]
     hosts = []
     work = stream(workload)
@@ -64,6 +64,11 @@ def run_trial(binary, base, root, trial, groups, workload, clients, voters, payl
     if any(host.returncode for host in hosts):
         raise RuntimeError('failed host or incomplete shutdown')
 
+    return work, proc
+
+
+def run_trial(binary, base, root, trial, groups, workload, clients, voters, payload):
+    work, proc = execute(binary, base, root, groups, workload, clients, voters, payload)
     phases = {}
     totals = dict(fsync_count=0, fsync_us=0, core_us=0)
     for profile in sorted(root.glob('*.profile')):

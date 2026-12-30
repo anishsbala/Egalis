@@ -21,6 +21,7 @@ using Time = Clock::time_point;
 using Duration = Clock::duration;
 long long us(Duration d) { return std::chrono::duration_cast<std::chrono::microseconds>(d).count(); }
 
+#ifndef EGALIS_RAW_TRIAL
 // Each server is a single-threaded process. No profile I/O during the trial.
 Duration core_time{}, sync_time{};
 unsigned sync_count{};
@@ -29,6 +30,7 @@ struct Phase {
   bool duplicate{};
 };
 std::map<std::uint64_t, Phase> phases;
+#endif
 
 void host(unsigned n, unsigned base, unsigned groups, unsigned node, std::string path) {
 #ifdef EGALIS_ER10
@@ -48,6 +50,7 @@ void host(unsigned n, unsigned base, unsigned groups, unsigned node, std::string
   if (!events) throw std::runtime_error("host trace write failed");
   std::filesystem::rename(path + ".events.tmp", path + ".events");
 #endif
+#ifndef EGALIS_RAW_TRIAL
   std::ofstream out(path + ".profile");
   out << sync_count << ' ' << us(sync_time) << ' ' << us(core_time) << '\n';
   for (auto& [seq, p] : phases) {
@@ -57,6 +60,7 @@ void host(unsigned n, unsigned base, unsigned groups, unsigned node, std::string
   }
   out.close();
   if (!out) throw std::runtime_error("cannot save profile");
+#endif
 }
 
 void client(unsigned n, unsigned base, unsigned groups, unsigned workers,
@@ -144,6 +148,7 @@ void client(unsigned n, unsigned base, unsigned groups, unsigned workers,
 }
 }  // namespace
 
+#ifndef EGALIS_RAW_TRIAL
 extern "C" int __real_fsync(int);
 extern "C" int __wrap_fsync(int fd) {
   auto begin = Clock::now();
@@ -175,6 +180,8 @@ void er07::observe(const Core& core, const Event& event, const Effects& effects,
     }
   }
 }
+
+#endif
 
 int main(int argc, char** argv) try {
   if (argc < 7) throw std::invalid_argument("run through bench/er07.py");

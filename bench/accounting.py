@@ -224,6 +224,16 @@ def analyze(root, trial, plus):
         if plus and trial["groups"] == 2:
             report["readiness_measured"] = observe(rows, release, finish)
         report["detail"] = detail(rows, release, finish)
+        report["group_turn_gap"] = {
+            g: distribution(e["begin"]-e["reference"] for e in measured
+                            if e["kind"] == "turn" and e["reference"] and e["group"] == g)
+            for g in range(1, trial["groups"]+1)}
+        writes = [e for e in measured if e["kind"] == "publish"]
+        report["publish_spacing"] = distribution(
+            later["begin"]-earlier["end"] for earlier, later in zip(writes, writes[1:]))
+        report["adjacent_1ms"] = sum(later["begin"]-earlier["end"] <= 1_000_000
+                                     for earlier, later in zip(writes, writes[1:]))
+        report["publish_count"] = len(writes)
         report["phase_counts"] = dict(
             startup=Counter(e["kind"] for e in rows if e["begin"] < start),
             warmup=Counter(e["kind"] for e in rows if start <= e["begin"] < warm),
