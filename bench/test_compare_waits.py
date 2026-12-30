@@ -4,6 +4,22 @@ from compare_waits import schedule, validate, check_sync
 
 
 class Schedulers(unittest.TestCase):
+    def test_single_group_replication(self):
+        import repeat_single
+        rows = [dict(trial=t, workload=w, clients=c, groups=g, variant=v, errors=0, completed=100,
+                     ops_s=(2 if t%2 else 3) if v == "C0" else 1, p99_us=(5 if t%2 else 8) if v == "C0" else 10)
+                for t,w,c,g,v in repeat_single.order()]
+        report = repeat_single.summarize(rows)
+        self.assertEqual(report["ops_s"]["base_first"], 2)
+        self.assertEqual(report["ops_s"]["candidate_first"], 3)
+        self.assertEqual(report["p99_us"]["base_first"], 0.5)
+        self.assertEqual(report["p99_us"]["candidate_first"], 0.8)
+        with self.assertRaises(ValueError):
+            repeat_single.summarize(rows[:-1])
+        rows[0]["errors"] = 1
+        with self.assertRaises(ValueError):
+            repeat_single.summarize(rows)
+
     def test_matched_cells(self):
         runs = list(schedule())
         validate(runs)

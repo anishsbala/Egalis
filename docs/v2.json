@@ -197,6 +197,18 @@
         52808609043
       ],
       "result": "Linux 219 x4 Debug Release 3+216. TSan reference B+ and C all ran. All storm controls passed. Model and pressure successful."
+    },
+    {
+      "id": "ER-10B.4",
+      "review": "comparison_review confirmed treatment isolation and mocked two group routes. Added raw runtime checks to regular CI.",
+      "evidence": "Missing module control. 24 Python controls. 96 cells plus six idle controls pending. See bench/er10b.md for criteria.",
+      "sha": "df0df532ea2ec4ee5b0ddf4ea2a927bd1d2eb6df",
+      "uniquePending": 17,
+      "ciPassed": [
+        52809705108,
+        52809714047
+      ],
+      "result": "Linux 219 x4 Debug and Release 3+216. TSan A B+ C, pressure, all 96 paired cells and 6 idle trials passed. 103 records build/compare.jsonl."
     }
   ],
   "baseline": {
@@ -212,14 +224,14 @@
     ],
     "review": "launch_review confirmed merge, digest, Debug and inventory. Resolved discovery, Release and limits before commit."
   },
-  "next": "Check exact push export and both CI conclusions. Independently review evidence before rollout.",
+  "next": "Review 12 pairs before production decision.",
   "estimate": [
-    65,
-    66
+    67,
+    68
   ],
   "current": {
-    "id": "ER-10B.4",
-    "review": "comparison_review confirmed treatment isolation and mocked two group routes. Added raw runtime checks to regular CI.",
-    "evidence": "Missing module control. 24 Python controls. 96 cells plus six idle controls pending. See bench/er10b.md for criteria."
+    "id": "ER-10B.4r",
+    "review": "scheduler_verdict verified full export, isolated single-group hot control anomaly. Reviewed repeat design, extended waits and per-stage report. Fixed order oracle.",
+    "evidence": "25 Python tests passed. 12 new pairs on one independent runner pending. No pooling. Projected gap 185–186."
   }
 }

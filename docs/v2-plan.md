@@ -33,6 +33,8 @@ or add scope to close this gap.
 | ER-10B.2 | previous row | loopback.cpp, tests/simulation | Multiplex split readiness | Fence stale callbacks and rotate budgets | Socket reuse, saturation, isolation |
 | ER-10B.3 | previous row | tests/simulation, CI | Exercise starvation and reconnect schedules | Due timers serviced under load | Churn, storms, shutdown, blocked group |
 | ER-10B.4 | previous row | bench/, docs/ | Compare profiled and plain schedulers | Require benefit without safety or idle regression | Paired B/C, fairness, fsync per transition |
+| ER-10B.4r | 10B.4 | bench/, CI | Replicate anomalous hot single control and audit comparison | Never pool across runs | 12 pairs in alternating order |
+| ER-10B.5 | 10B.4r | CMakeLists.txt, bench/ | Decide whether to enable shared scheduling | Require independent evidence review | Matched data, control and production rerun |
 | ER-10C.1 | 10B experiment | docs/adr, bench/ | Bound coalescing opportunity | No persistence batching without approval | Publish-cost bounds and owner decision |
 | ER-09A.1 | 10C report | model/, docs/adr | Model session windows and migration | Fence retired identities | Eviction mutant and compatibility matrix |
 | ER-09A.2 | previous row | client.*, core.*, tests/unit | Replicate session lifecycle and acknowledgments | Monotone sequences, bounded result retention | Window races, original GET and CAS |

@@ -85,6 +85,9 @@ jobs:
         if: github.event_name == 'push' && github.ref == 'refs/heads/feat/er-10-performance' && startsWith(github.event.head_commit.message, 'ER-10B.4 ')
         timeout-minutes: 10
         run: timeout -k 5s 550s python3 -B bench/compare_waits.py
+      - name: Repeat hot single-client negative control
+        if: github.event_name == 'push' && startsWith(github.event.head_commit.message, 'ER-10B.4r ')
+        run: python3 -B bench/repeat_single.py
       - name: Verify split admission saturation
         run: |
           python3 -B bench/test_saturation.py
