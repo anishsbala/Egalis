@@ -149,6 +149,18 @@
         52804128231
       ],
       "result": "Linux 204 x4, Release 2+202. TLC, TSan, six listeners admission reached. 78 drops, 136 bytes during pressure."
+    },
+    {
+      "id": "ER-10A.11",
+      "review": "er10a_final independently reproduced paired metrics and pressure using the export and 21 tests. Corrected follower rounding. No open material finding.",
+      "evidence": "bench/er10a.md and paired.py. A +1 ns corruption rejected. A lost 12/12 pairs. B split paths median 16.000 ms (729/1200 joined). B+ overlap 35.6–70.7%. Attribution supports scheduling experiment only. Projected gap 187–188.",
+      "sha": "8b454625da2d968b59932a53a94a87624d3abf92",
+      "uniquePending": 13,
+      "ciPassed": [
+        52805132564,
+        52805144614
+      ],
+      "result": "ER-10A accepted. Linux 204 x4 Debug and Release 2+202. Both TSan and pressure tests passed. Evidence in bench/er10a.md."
     }
   ],
   "baseline": {
@@ -164,14 +176,14 @@
     ],
     "review": "launch_review confirmed merge, digest, Debug and inventory. Resolved discovery, Release and limits before commit."
   },
-  "next": "Verify report CI then ER-10B.1 deadline arithmetic. No storage batching.",
+  "next": "ER-10B.2 isolate selectable shared wait until benefit verified.",
   "estimate": [
     65,
     66
   ],
   "current": {
-    "id": "ER-10A.11",
-    "review": "er10a_final independently reproduced paired metrics and pressure using the export and 21 tests. Corrected follower rounding. No open material finding.",
-    "evidence": "bench/er10a.md and paired.py. A +1 ns corruption rejected. A lost 12/12 pairs. B split paths median 16.000 ms (729/1200 joined). B+ overlap 35.6–70.7%. Attribution supports scheduling experiment only. Projected gap 187–188."
+    "id": "ER-10B.1",
+    "review": "deadline_review approved guarded subtraction and ceiling. Integration must refresh after callbacks.",
+    "evidence": "Missing header control then Windows Debug and Release 188/188 exit 0 including extrema, rounding and slow work."
   }
 }
