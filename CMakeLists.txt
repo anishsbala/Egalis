@@ -26,6 +26,10 @@ add_library(egalis_raft src/raft/core.cpp src/raft/client.cpp src/raft/codec.cpp
 target_link_libraries(egalis_raft PUBLIC egalis_kv)
 if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
   target_sources(egalis_raft PRIVATE src/raft/wal.cpp src/raft/loopback.cpp)
+  option(EGALIS_SHARED_SPLIT_WAIT "Use one readiness wait across both split groups" ON)
+  if(EGALIS_SHARED_SPLIT_WAIT)
+    target_compile_definitions(egalis_raft PRIVATE EGALIS_SHARED_WAIT)
+  endif()
   add_executable(egalis_loopback src/raft/loopback_main.cpp)
   target_link_libraries(egalis_loopback PRIVATE egalis_raft)
 

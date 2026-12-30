@@ -209,6 +209,18 @@
         52809714047
       ],
       "result": "Linux 219 x4 Debug and Release 3+216. TSan A B+ C, pressure, all 96 paired cells and 6 idle trials passed. 103 records build/compare.jsonl."
+    },
+    {
+      "id": "ER-10B.4r",
+      "review": "scheduler_verdict verified full export, isolated single-group hot control anomaly. Reviewed repeat design, extended waits and per-stage report. Fixed order oracle.",
+      "evidence": "25 Python tests passed. 12 new pairs on one independent runner pending. No pooling. Projected gap 185–186.",
+      "sha": "efcf66dba9010b5673aac130cfa12d0a4c52b43d",
+      "uniquePending": 18,
+      "ciPassed": [
+        52811149257,
+        52811161038
+      ],
+      "result": "Linux 219 x4, Release 3+216. PR attempt 1 timing validator rejected after B+ leadership churn, exact trigger unknown. Attempt 2 unchanged passed including all TSan. 12 pairs median rate ratio .992 and p99 1.025. scheduler_verdict approved."
     }
   ],
   "baseline": {
@@ -224,14 +236,14 @@
     ],
     "review": "launch_review confirmed merge, digest, Debug and inventory. Resolved discovery, Release and limits before commit."
   },
-  "next": "Review 12 pairs before production decision.",
+  "next": "Verify both scheduler selections then estimate persistence opportunity without batching.",
   "estimate": [
     67,
     68
   ],
   "current": {
-    "id": "ER-10B.4r",
-    "review": "scheduler_verdict verified full export, isolated single-group hot control anomaly. Reviewed repeat design, extended waits and per-stage report. Fixed order oracle.",
-    "evidence": "25 Python tests passed. 12 new pairs on one independent runner pending. No pooling. Projected gap 185–186."
+    "id": "ER-10B.5",
+    "review": "rollout_review verified ratios, fallback selection and negative controls. Enabled only after full unchanged CI retry passed.",
+    "evidence": "Portable Debug and Release 188/188 exit 0. 26 Python tests passed. See bench/er10b.md. Default and explicit OFF Linux verification pending."
   }
 }

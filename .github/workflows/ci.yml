@@ -50,6 +50,11 @@ jobs:
         run: ctest --test-dir build --no-tests=error -V -L integration
       - name: Verify remaining Release checks
         run: ctest --test-dir build --no-tests=error --output-on-failure -LE integration
+      - name: Verify explicit reference scheduler fallback
+        run: |
+          cmake -S . -B build-reference -DCMAKE_BUILD_TYPE=Release -DCMAKE_CXX_COMPILER=g++ -DEGALIS_SHARED_SPLIT_WAIT=OFF
+          cmake --build build-reference --target er06_integration --parallel 2
+          build-reference/er06_integration build-reference/egalis_loopback
       - name: Check benchmark analysis controls
         run: python3 bench/test_er07.py
       - name: Profile matched loopback workloads
