@@ -77,10 +77,12 @@ jobs:
         run: |
           python3 -B bench/test_saturation.py
           python3 -B bench/saturation.py build/er10_profile 23900
+          python3 -B bench/saturation.py build/er10_reactor 23920
       - name: Exercise bounded profile capture
         run: |
           python3 -B bench/smoke_capture.py build/er10_profile 19500
           python3 -B bench/smoke_capture.py build/er10_plus 19600
+          python3 -B bench/smoke_capture.py build/er10_reactor 19620
       - name: Check threaded benchmark client with TSan where supported
         timeout-minutes: 4
         env:

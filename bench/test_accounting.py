@@ -21,6 +21,16 @@ class Accounting(unittest.TestCase):
             with self.assertRaises(ValueError):
                 exclusive(rows+[bad], 10, 120)
 
+    def test_joint_wait_charged_once(self):
+        poll = event("poll", 1, 10) | {"group": 0}
+        a = event("turn", 10, 12)
+        b = event("turn", 12, 14) | {"group": 2}
+        result = exclusive([poll, a, b], 1, 14)
+        self.assertEqual(result["poll"], 9)
+        self.assertEqual(result["dispatch"], 4)
+        with self.assertRaises(ValueError):
+            exclusive([poll, poll, a, b], 1, 14)
+
     def test_orphans(self):
         for rows in ([], [event("poll", 1, 4)],
                      [event("turn", 0, 5), event("publish", 1, 4)],

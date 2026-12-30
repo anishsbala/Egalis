@@ -1,4 +1,5 @@
 #include "egalis/raft/loopback.hpp"
+#include "deadline.hpp"
 #ifdef EGALIS_ER10
 #include "timing.hpp"
 #include "correlation.hpp"
@@ -169,6 +170,14 @@ std::optional<wire::Response> exchange_frame(const Cluster& cluster, Node node,
 
 enum class Phase { receiving, waiting, replying, peer, closed };
 struct Connection {
+#ifdef EGALIS_SHARED_WAIT
+  static std::uint64_t allocate_generation() {
+    static thread_local std::uint64_t last{};
+    if (last == UINT64_MAX) throw std::overflow_error("connection generations exhausted");
+    return ++last;
+  }
+  const std::uint64_t generation = allocate_generation();
+#endif
   Socket socket;
   Phase phase;
   Packet packet;
@@ -185,6 +194,12 @@ struct Connection {
 };
 
 class Server {
+#ifdef EGALIS_SHARED_WAIT
+  friend class Reactor;
+#endif
+#ifdef EGALIS_REACTOR_FIXTURE
+  friend struct SplitWait;
+#endif
 #ifdef EGALIS_ER10_FIXTURE
   friend struct TurnFixture;
 #endif
@@ -487,29 +502,167 @@ class Server {
 #endif
     if (polls.front().revents & POLLIN) {
 #ifdef EGALIS_ER10
-      er10::Interval accepted(er10::Kind::accept, site(), wait.end);
-#endif
-      int fd = accept4(listener.fd, nullptr, nullptr, SOCK_NONBLOCK | SOCK_CLOEXEC);
-#ifdef EGALIS_ER10
-      accepted.event.result = fd;
-      if (fd < 0) accepted.event.error = errno;
-#endif
-      if (fd >= 0) {
-        if (channels.size() < incoming) channels.emplace_back(fd);
-#ifdef EGALIS_ER10
-        else {
-          er10::Interval dropped(er10::Kind::admission_drop, site());
-          close(fd);
-        }
+      accept_one(wait.end);
 #else
-        else close(fd);
+      accept_one(0);
 #endif
-      } else if (!retry() && errno != ECONNABORTED) {
-        throw std::runtime_error("accept failed");
+    }
+  }
+
+  void accept_one([[maybe_unused]] std::uint64_t ready_at) {
+#ifdef EGALIS_ER10
+    er10::Interval accepted(er10::Kind::accept, site(), ready_at);
+#endif
+    int fd = accept4(listener.fd, nullptr, nullptr, SOCK_NONBLOCK | SOCK_CLOEXEC);
+#ifdef EGALIS_ER10
+    accepted.event.result = fd;
+    if (fd < 0) accepted.event.error = errno;
+#endif
+    if (fd >= 0) {
+      if (channels.size() < incoming) channels.emplace_back(fd);
+#ifdef EGALIS_ER10
+      else {
+        er10::Interval dropped(er10::Kind::admission_drop, site());
+        close(fd);
       }
+#else
+      else close(fd);
+#endif
+    } else if (!retry() && errno != ECONNABORTED) {
+      throw std::runtime_error("accept failed");
     }
   }
 };
+#ifdef EGALIS_SHARED_WAIT
+// The batch owns no connection pointers. Each callback can change a later
+// channel's phase, queue peers, or publish a new timer generation.
+class Reactor {
+  static constexpr std::size_t capacity = 2*(1+Server::incoming+Server::outgoing);
+  static constexpr std::size_t budget = 8;
+  struct Key {
+    Group group;
+    std::uint64_t generation;
+    int fd;
+    Phase phase;
+  };
+  struct Slice { std::size_t first{}, count{}; };
+#ifdef EGALIS_REACTOR_FIXTURE
+  friend struct SplitWait;
+#endif
+  Server* servers[2];
+  unsigned first{};
+  std::array<pollfd, capacity> fds{};
+  std::array<std::optional<Key>, capacity> keys{};
+  std::size_t used{};
+
+  Slice snapshot(Server& s, Deadline& wake) {
+    const auto start = used;
+    fds.at(used++) = {s.listener.fd, POLLIN, 0};
+    wake.include(s.deadline);
+    for (const auto& ch : s.channels) {
+      const bool write = ch.phase == Phase::replying || ch.phase == Phase::peer;
+      keys.at(used) = identify(s, ch);
+      fds.at(used++) = {ch.socket.fd, static_cast<short>(write ? POLLOUT : POLLIN), 0};
+      wake.include(ch.expires);
+    }
+    return {start, used-start-1};
+  }
+
+  void dispatch(unsigned index, Slice slice, bool interrupted, std::uint64_t ready_at) {
+    auto& s = *servers[index];
+#ifdef EGALIS_ER10
+    er10::Context context(s.site());
+    er10::Interval turn(er10::Kind::turn, s.site(), s.last_turn);
+    s.last_turn = turn.event.begin;
+#else
+    (void)ready_at;
+#endif
+    if (Clock::now() >= s.deadline) {
+#ifdef EGALIS_ER10
+      er10::Interval fired(er10::Kind::timer, s.site(), er10::stamp(s.deadline));
+      turn.event.result |= 1;
+#endif
+      s.step(*s.timer);
+    }
+    const auto begin = slice.first+1;
+    std::size_t serviced{};
+    for (std::size_t n=0; n<slice.count && serviced<budget && !stopping; ++n) {
+      const auto i = begin+n;
+      const auto& key = *keys[i];
+      auto* ch = resolve(s, key);
+      if (!ch) continue;
+      const short flags = interrupted ? 0 : fds[i].revents;
+      const auto now = Clock::now();
+      if (!flags && now < ch->expires) continue;
+      ++serviced;
+#ifdef EGALIS_ER10
+      er10::Interval service(er10::Kind::service, s.site(), flags ? ready_at : 0,
+                             static_cast<int>(ch->phase));
+      service.event.requested = flags;
+      if (flags) turn.event.result |= 2;
+      s.service(*ch, flags, turn);
+#else
+      s.service(*ch, flags);
+#endif
+      // Move serviced survivors behind every unserved channel. New
+      // arrivals cannot push an older ready connection back indefinitely.
+      if (ch->phase != Phase::closed) {
+        auto it = std::find_if(s.channels.begin(), s.channels.end(),
+                               [ch](const auto& candidate) { return &candidate == ch; });
+        if (it != s.channels.end()) s.channels.splice(s.channels.end(), s.channels, it);
+      }
+      const auto after = Clock::now();
+      if (after >= servers[0]->deadline || after >= servers[1]->deadline) break;
+    }
+    s.channels.remove_if([](const auto& ch) { return ch.phase == Phase::closed; });
+    const auto& listener = fds[slice.first];
+    if (!interrupted && !stopping && listener.fd == s.listener.fd && (listener.revents & POLLIN)) {
+#ifdef EGALIS_ER10
+      turn.event.result |= 2;
+#endif
+      s.accept_one(ready_at);
+    }
+  }
+
+ public:
+  Reactor(Server& a, Server& b) : servers{&a, &b} {}
+  static Key identify(const Server& s, const Connection& ch) {
+    return {s.id.group, ch.generation, ch.socket.fd, ch.phase};
+  }
+  static Connection* resolve(Server& s, const Key& key) {
+    if (key.group != s.id.group) return nullptr;
+    for (auto& ch : s.channels)
+      if (ch.generation == key.generation && ch.socket.fd == key.fd &&
+          ch.phase == key.phase && ch.phase != Phase::closed) return &ch;
+    return nullptr;
+  }
+
+  template<class Wait>
+  void once(Wait wait) {
+    used = 0;
+    Deadline wake(servers[0]->deadline);
+    const Slice slices[]{snapshot(*servers[0], wake), snapshot(*servers[1], wake)};
+    const auto ms = wake.timeout(Clock::now());
+    if (stopping) return;
+#ifdef EGALIS_ER10
+    // One host-level interval, never duplicated in either group's turn.
+    const auto event = er10::measure_poll(er10::Kind::poll, {}, ms,
+                                         [&]{ return wait(fds.data(), used, ms); });
+    const int rc = event.result;
+    const auto ready_at = event.end;
+#else
+    const int rc = wait(fds.data(), used, ms);
+    constexpr std::uint64_t ready_at{};
+#endif
+    if (rc < 0 && errno != EINTR) throw std::runtime_error("shared poll failed");
+    for (unsigned n=0; n<2 && !stopping; ++n) {
+      const auto i = first^n;
+      dispatch(i, slices[i], rc < 0, ready_at);
+    }
+    first ^= 1;
+  }
+};
+#endif
 }  // namespace
 
 void serve(const Cluster& c, Node self, const std::filesystem::path& path, Open mode) {
@@ -531,10 +684,15 @@ void serve(const Split& pair, Node self, const std::filesystem::path& path, Open
   left.opposite = &right;
   right.opposite = &left;
 #endif
+#ifdef EGALIS_SHARED_WAIT
+  Reactor scheduler(left, right);
+  while (!stopping) scheduler.once(::poll);
+#else
   while (!stopping) {
     left.turn(5);
     right.turn(5);
   }
+#endif
 }
 
 std::optional<wire::Response> call(const Split& pair, const Request& req,

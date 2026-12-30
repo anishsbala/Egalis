@@ -161,6 +161,18 @@
         52805144614
       ],
       "result": "ER-10A accepted. Linux 204 x4 Debug and Release 2+202. Both TSan and pressure tests passed. Evidence in bench/er10a.md."
+    },
+    {
+      "id": "ER-10B.1",
+      "review": "deadline_review approved guarded subtraction and ceiling. Integration must refresh after callbacks.",
+      "evidence": "Missing header control then Windows Debug and Release 188/188 exit 0 including extrema, rounding and slow work.",
+      "sha": "fcb66a6b3763a0a084c4dc99d4a7bb38004fa242",
+      "uniquePending": 14,
+      "ciPassed": [
+        52806150623,
+        52806159012
+      ],
+      "result": "Linux 207 x4, Release 2+205. Model, admission and TSan passed."
     }
   ],
   "baseline": {
@@ -176,14 +188,14 @@
     ],
     "review": "launch_review confirmed merge, digest, Debug and inventory. Resolved discovery, Release and limits before commit."
   },
-  "next": "ER-10B.2 isolate selectable shared wait until benefit verified.",
+  "next": "Reconcile Linux CI and exercise adverse schedules before comparing candidate.",
   "estimate": [
     65,
     66
   ],
   "current": {
-    "id": "ER-10B.1",
-    "review": "deadline_review approved guarded subtraction and ceiling. Integration must refresh after callbacks.",
-    "evidence": "Missing header control then Windows Debug and Release 188/188 exit 0 including extrema, rounding and slow work."
+    "id": "ER-10B.2",
+    "review": "reactor_code found cursor starvation, resolved via list splice and rechecked. reactor_test checked direct fork linkage, pressure and survivor fixture. Added actual recv order oracle. Include snapshot residual with dispatch.",
+    "evidence": "Absent reactor control. Windows Debug and Release 188/188. Python 22 passed. Candidate Linux-only flag, one shared wait and 8 channel callbacks plus one accept per group. No rollout."
   }
 }

@@ -59,7 +59,7 @@ def exclusive(rows, lo, hi):
                     ((p["kind"] == "turn" and k in ("core", "poll", "apply", "restore"))
                      or (p["kind"] == "core" and k == "publish")), "invalid full containment")
         else:
-            require(k == "turn" or (k in ("bootstrap", "core", "apply", "restore")
+            require(k == "turn" or (k == "poll" and e["group"] == 0) or (k in ("bootstrap", "core", "apply", "restore")
                     and e["end"] <= turns[0]["begin"]), "orphan charge")
         parents.append(e)
     for e in spans:
