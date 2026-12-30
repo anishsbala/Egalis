@@ -1,7 +1,7 @@
 # Egalis engineering
 
-Work on feat/egalis-raft in isolation. Read docs/roadmap.md, docs/er.json,
-the current task brief and issue #5. Check branch, status and revision before edits.
+Work on feat/er-10-performance in isolation. Read docs/v2.md, docs/v2.json,
+the current task brief and issue #7. Check branch, status and revision before edits.
 One writer per overlapping tree. Keep all legacy regressions. Start with a
 failing test or negative control, retain minimized failures, then repair and
 obtain independent specification and quality review including changed oracles.
