@@ -19,6 +19,11 @@ class Readiness(unittest.TestCase):
         self.assertEqual(report["after_detection"], [15, 15])
         self.assertEqual(report["onset_censored"], 2)
 
+    def test_clip_overlap_only(self):
+        r = observe(self.rows, 5, 8)
+        self.assertEqual(r["observed_overlap"], 3)
+        self.assertEqual(r["after_detection"], [15])
+
     def test_missing_or_stale(self):
         for patch in (dict(generation=2), dict(interest=4), dict(result=0), dict(error=1)):
             rows = [*self.rows[:-1], self.rows[-1] | patch]

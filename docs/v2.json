@@ -113,6 +113,18 @@
         52761489521
       ],
       "result": "Linux 203 x4 Debug, Release 2+201. Both capture tests and Release B/B+ smoke 112 calls each. ER07 and B+ four-worker TSan ran. TLC and analysis passed."
+    },
+    {
+      "id": "ER-10A.9b",
+      "review": "v2_time_review and account_recheck. Added preclip containment, event histogram reconstruction and calibration integrity after malformed data escaped.",
+      "evidence": "Missing module and malformed calibration red. 16 Python controls passed. Linux smoke pending.",
+      "sha": "c7722f2de1a31ffa4f670f601389e6868040fc4c",
+      "uniquePending": 10,
+      "ciPassed": [
+        52801507938,
+        52801517380
+      ],
+      "result": "204 Linux Debug x4, Release 2+202. B/B+/TSan B+ 46/41/48 joins of 100. Repeated probes and overlap censored. Model and analysis passed."
     }
   ],
   "baseline": {
@@ -128,14 +140,14 @@
     ],
     "review": "launch_review confirmed merge, digest, Debug and inventory. Resolved discovery, Release and limits before commit."
   },
-  "next": "Check real B/B+ and TSan path reconciliation before ER-10A.10",
+  "next": "Extract push run with python -B bench/matrix.py build/matrix-ci.log and verify 78 JSONL rows",
   "estimate": [
     64,
     65
   ],
   "current": {
-    "id": "ER-10A.9b",
-    "review": "v2_time_review and account_recheck. Added preclip containment, event histogram reconstruction and calibration integrity after malformed data escaped.",
-    "evidence": "Missing module and malformed calibration red. 16 Python controls passed. Linux smoke pending."
+    "id": "ER-10A.10",
+    "review": "matrix_review checked balance, provenance, idle CPU, smoke compatibility. Added local UUID and clipped-wait regression. Detection delays and onset bounds retain full observations for intersecting waits.",
+    "evidence": "Missing matrix module failed first. 19 Python controls passed. Linux matrix pending. Four clients denotes maximum approved load, not proven saturation. A reports CAS transport success only."
   }
 }

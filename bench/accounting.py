@@ -169,6 +169,28 @@ def read(file, node, workers):
             k: v["n"] for k, v in c["hist"].items() if k != "calibration"}, "count mismatch")
     return rows, captures, phases, pid
 
+def detail(rows, release, finish):
+    data = [r for r in rows if release <= r["begin"] < finish]
+    first = min(e["begin"] for e in rows if e["kind"] == "turn")
+    return dict(
+        startup_ns=first-min(r["begin"] for r in rows),
+        leadership=[(r["begin"], r["group"], r["role"], r["reference"])
+                    for r in rows if r["kind"] == "role"],
+        elections=[(r["begin"], r["group"]) for r in rows
+                   if r["kind"] == "timer" and r["role"] != 2],
+        heartbeat_lateness=distribution(r["begin"]-r["reference"] for r in data
+                                        if r["kind"] == "timer" and r["role"] == 2),
+        groups={g: Counter(r["kind"] for r in data if r["group"] == g)
+                for g in {e["group"] for e in data}},
+        turns=Counter("work" if r["result"] else "empty" for r in data if r["kind"] == "turn"),
+        dispatch=Counter(r["result"] for r in data if r["kind"] == "dispatch"),
+        bytes=Counter({k: sum(r["bytes"] for r in data if r["kind"] == k)
+                       for k in ("send", "read", "write")}),
+        publication_residual=sum(r["end"]-r["begin"] for r in rows
+                                 if r["kind"] in ("publish", "bootstrap")) -
+                             sum(r["end"]-r["begin"] for r in rows if r["kind"] in STAGES))
+
+
 def analyze(root, trial, plus):
     clients, client_meta, phases, pid = read(root/"client.events", 0, trial["clients"]+1)
     start, warm, release, finish, cpu = phases
@@ -200,7 +222,13 @@ def analyze(root, trial, plus):
                       overshoot=distribution(max(0, r["end"]-r["begin"]-1000000*r["requested"])
                                               for r in polls if r["result"] == 0))
         if plus and trial["groups"] == 2:
-            report["readiness_full_capture"] = observe(rows)
+            report["readiness_measured"] = observe(rows, release, finish)
+        report["detail"] = detail(rows, release, finish)
+        report["phase_counts"] = dict(
+            startup=Counter(e["kind"] for e in rows if e["begin"] < start),
+            warmup=Counter(e["kind"] for e in rows if start <= e["begin"] < warm),
+            launch=Counter(e["kind"] for e in rows if warm <= e["begin"] < release),
+            teardown=Counter(e["kind"] for e in rows if finish <= e["begin"]))
         hosts.append(report)
         events.extend(rows)
     require(volume == trial["wal_bytes"], "retained volume")
@@ -227,6 +255,10 @@ def analyze(root, trial, plus):
         times[k].append(r["end"]-r["begin"])
         if k in ("timer", "turn", "service", "accept") and r["reference"]:
             times[k+"_delay"].append(max(0, r["begin"]-r["reference"]))
-    return dict(window=phases, client_pid=pid, client_meta=client_meta, hosts=hosts,
+    cas = Counter(e["requested"] for e in calls if e["reference"] > 12 and e["requested"])
+    require(cas[1]+cas[-1] == 20, "missing CAS result")
+    return dict(cas_true=cas[1], cas_false=cas[-1], window=phases, client_pid=pid, client_meta=client_meta, hosts=hosts,
+                attempts=Counter(e["result"] for e in clients if e["kind"] == "attempt"
+                                 and release <= e["begin"] < finish),
                 joined=joined, unresolved=unresolved, measured_counts=counts,
                 durations={k: distribution(v) for k, v in times.items()})

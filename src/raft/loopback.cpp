@@ -561,6 +561,10 @@ std::optional<wire::Response> call(const Cluster& c, const Request& req,
 #ifdef EGALIS_ER10
       if (reply && reply->completed == req && Clock::now() < deadline) {
         logical.event.result = 1;
+        if (reply->result) {
+          if (auto cas = std::get_if<kv::CasResult>(&*reply->result))
+            logical.event.requested = cas->exchanged ? 1 : -1;
+        }
         return reply;
       }
 #else

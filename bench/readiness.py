@@ -2,7 +2,7 @@
 from collections import defaultdict
 
 
-def observe(rows):
+def observe(rows, lo=0, hi=2**64):
     polls, pairs, services = {}, defaultdict(dict), defaultdict(list)
     for r in sorted(rows, key=lambda r: r["begin"]):
         kind = r["kind"]
@@ -25,6 +25,8 @@ def observe(rows):
     missing = censored = 0
     for (ref, key), pair in pairs.items():
         poll = polls.get(ref)
+        if poll and (poll["end"] <= lo or poll["begin"] >= hi):
+            continue
         if not poll or len(pair) != 2 or poll["group"] == key[0]:
             missing += 1
             continue
@@ -51,6 +53,6 @@ def observe(rows):
             bounds.append((a["begin"], b["end"]))
             detection = b["end"]
         delays.append(service["begin"] - detection)
-    return dict(observed_overlap=sum(polls[k]["end"]-polls[k]["begin"] for k in overlaps),
+    return dict(observed_overlap=sum(min(hi, polls[k]["end"])-max(lo, polls[k]["begin"]) for k in overlaps),
                 after_detection=delays, onset_bounds=bounds, onset_censored=censored,
                 unresolved=missing)

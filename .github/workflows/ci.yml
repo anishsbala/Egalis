@@ -67,6 +67,12 @@ jobs:
           if test -f /sys/fs/cgroup/cpu.max; then echo "ER07_ENV cpu_max=$(cat /sys/fs/cgroup/cpu.max)"; fi
           if test -f /sys/fs/cgroup/memory.max; then echo "ER07_ENV memory_max=$(cat /sys/fs/cgroup/memory.max)"; fi
           timeout -k 5s 330s python3 bench/er07.py build/er07_benchmark
+      - name: Check matrix controls
+        run: python3 -B bench/test_matrix.py
+      - name: Measure matched ER10 variants on one host
+        if: github.event_name == 'push' && github.ref == 'refs/heads/feat/er-10-performance' && startsWith(github.event.head_commit.message, 'ER-10A.10')
+        timeout-minutes: 9
+        run: timeout -k 5s 500s python3 -B bench/matrix.py
       - name: Exercise bounded profile capture
         run: |
           python3 -B bench/smoke_capture.py build/er10_profile 19500
