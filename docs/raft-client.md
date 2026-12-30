@@ -1,7 +1,8 @@
 # Replicated client application and history checks
 
 Use one `raft::Application(group, self)` per core. Submit GET, PUT and CAS
-through `Propose`. After each `step`, synchronously call
+through `Propose`. After each successful `step`, if `effects.restore` is present,
+call `app.restore(*effects.restore)` first. Then synchronously call
 `app.consume(effects.apply)` before another transition. The only input is
 the core's trusted committed batch. The application checks routing and
 contiguous indexes across the entire batch before executing. Stop the
@@ -17,8 +18,11 @@ Clients may use any unsigned 64-bit client and sequence numbers but must
 keep the tuple unique per group for each logical request. Exact retries
 return the original result even after intervening writes. This includes
 GET and failed CAS observations. Replication can create multiple log
-positions for one request. The in-memory cache has no eviction or crash
-recovery. No network delivery guarantee is implied.
+positions for one request. The cache has no eviction. Durable owners rebuild
+it from snapshots and committed suffixes following the [recovery contract](raft-recovery.md).
+Suppress replay replies during startup. The [loopback profile](raft-transport.md)
+requires positive client IDs and sequences and has a finite log capacity.
+No network delivery guarantee is implied.
 
 ## Independent bounded checker
 

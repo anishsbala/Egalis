@@ -14,7 +14,7 @@
     "ER-05": "verified within documented bounds",
     "ER-06": "verified within documented bounds",
     "ER-07": "verified measured baseline",
-    "ER-08": "candidate review and final matrix pending"
+    "ER-08": "Independent branch review passed. Exact candidate receipt on draft PR #6."
   },
   "role": "Root orchestrator, native read-only protocol and verification specialists, scoped single writers, fresh review per gate",
   "decisions": "docs/adr/0002-raft.md",
@@ -114,8 +114,8 @@
     "snapshot.red",
     "wal.red"
   ],
-  "next": "Reconcile independent branch findings, verify candidate and attach receipt to draft PR",
-  "head": "1fea6ba37e940d1a6e6aced706c761670393aafc",
+  "next": "See draft PR #6 for verification of the containing commit. Owner retains merge.",
+  "head": "f19eec6cbd06f29f597bc127ff51ada780140664",
   "review": "ER-00 native audit: specification and quality pass after one documentation repair (exact Windows commands and clean initial status).",
   "core": {
     "base": "6886cf578b8cc9a24b3d558b61b06a96bdc0a5fe",
@@ -286,7 +286,8 @@
       "transport",
       "group isolation",
       "benchmark",
-      "measurement analysis"
+      "measurement analysis",
+      "inventory contribution provenance and reconcile gate evidence"
     ],
     "units": [
       {
@@ -365,7 +366,15 @@
         "category": "measurement analysis",
         "featureOnly": true,
         "cumulative": 25
+      },
+      {
+        "task": "ER-08",
+        "sha": "f19eec6cbd06f29f597bc127ff51ada780140664",
+        "category": "inventory contribution provenance and reconcile gate evidence",
+        "featureOnly": true,
+        "cumulative": 26
       }
     ]
-  }
+  },
+  "finalReview": "Native final_safety and final_system passed spec and quality. Corrected restore-before-consume documentation. TLC stale-message witness limited as documented."
 }

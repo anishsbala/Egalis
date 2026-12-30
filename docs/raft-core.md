@@ -1,5 +1,9 @@
 # ER-02 single-group core
 
+This records the original in-memory gate. Current owners must also persist
+commit and snapshot state and restore before application as described in
+[recovery](raft-recovery.md) and [client integration](raft-client.md).
+
 [Interface](../include/egalis/raft/core.hpp), [handlers](../src/raft/core.cpp),
 [direct schedules](../tests/unit/raft_test.cpp) and [bounded model](../model/README.md).
 Build the egalis_raft_tests target and run CTest with -R '^Raft\.' using

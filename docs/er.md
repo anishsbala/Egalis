@@ -305,3 +305,16 @@ review follow-ups improved documentation, fault coverage and assertions.
 There is no controlled single-agent comparison or reliable cost figure.
 Future work could isolate polling cost in paired trials. Membership changes,
 rebalancing and optimized reads remain outside the approved scope.
+
+### Whole-branch review
+
+Independent reviewers final_safety and final_system examined 32e0c85
+through 1fea6ba and passed specification and quality with no open blocking
+findings. Both identified stale application guidance. The guide now
+requires snapshot restoration before consuming the committed suffix.
+The model stale-message witness does not demonstrate truncation. The
+separate direct and simulated repair tests check that behavior.
+
+Use the [draft receipt](https://github.com/anishsbala/Egalis/pull/6)
+for the exact final revision, its verification status and contribution
+count including the containing commit. Owner review and merge are separate.
