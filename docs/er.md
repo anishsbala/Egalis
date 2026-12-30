@@ -247,3 +247,15 @@ payload, warmup, repeated trials, configured storage and per-group balance.
 Collect raw results and environment, client and server phase costs, full
 distributions and errors. Profile before any optimization. Separate runner
 variability from engine behavior. Keep benchmark output out of runtime code.
+
+### ER-07 measurement receipt
+
+At 90cf5d8 [push](https://github.com/anishsbala/Egalis/actions/runs/52662376142)
+and [PR](https://github.com/anishsbala/Egalis/actions/runs/52662384930)
+passed the full Linux matrix. Release passed both integration tests plus
+174 others. Each Debug configuration passed 176. A separate Clang TSan
+four-worker uniform split trial completed. Usage exhaustion interrupted
+export after CI. Resumed against the same logs without repeating the runs.
+Independent results review reconciled all 25 records. The validator rejected
+altered throughput, percentile and completion count. See the [measured
+baseline](../bench/results.md) for scope and the decision to defer optimization.

@@ -13,7 +13,7 @@
     "ER-04": "verified under ADR 0003",
     "ER-05": "verified within documented bounds",
     "ER-06": "verified within documented bounds",
-    "ER-07": "measurement pending",
+    "ER-07": "verified measured baseline",
     "ER-08": "pending"
   },
   "role": "Root orchestrator, native read-only protocol and verification specialists, scoped single writers, fresh review per gate",
@@ -114,8 +114,8 @@
     "snapshot.red",
     "wal.red"
   ],
-  "next": "Run Linux profiles, inspect raw results and race-check status",
-  "head": "a7899025e2189e701ec3f6cddac772b57167a308",
+  "next": "ER-08 provenance, full branch audit and candidate verification",
+  "head": "90cf5d86a51e69f32c009635c7a785e8a11ebbbe",
   "review": "ER-00 native audit: specification and quality pass after one documentation repair (exact Windows commands and clean initial status).",
   "core": {
     "base": "6886cf578b8cc9a24b3d558b61b06a96bdc0a5fe",
@@ -252,6 +252,14 @@
     "review": "native perf_review pre-CI pass. Added separate TSan probe and trial for threaded load generator.",
     "local": "ER-00 commands exit 0 Debug 170/170 6.24s Release 170/170 4.89s, python -B bench/test_er07.py 2/2",
     "red": "build/er07-red.log SHA256 A6B2E608EC988B0299EA98BCD1ACEF3FC685571CB0C609F686AED53EC8AE4FEC",
-    "controls": "24 fresh clusters, 100 measured + 12 warmup calls each, 3 voters, 32 bytes, 50/30/20 GET/PUT/CAS, concurrency 1/4, uniform or hot, 3 repeats"
+    "controls": "24 fresh clusters, 100 measured + 12 warmup calls each, 3 voters, 32 bytes, 50/30/20 GET/PUT/CAS, concurrency 1/4, uniform or hot, 3 repeats",
+    "measurement": "90cf5d86a51e69f32c009635c7a785e8a11ebbbe",
+    "raw": "build/er07-52662376142.jsonl",
+    "sha256": "54DC50DC4390D929FC539CA7BF617BBFAC4163C174CE0845B03BBF16FEAEB042",
+    "validation": "native results review passed 24 trials / 2400 measured completions, 0 errors; rate, percentile and completion mutations rejected. Four-worker TSan smoke completed.",
+    "ci": [
+      52662376142,
+      52662384930
+    ]
   }
 }
