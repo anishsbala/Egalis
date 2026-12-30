@@ -14,7 +14,7 @@
     "ER-05": "verified within documented bounds",
     "ER-06": "verified within documented bounds",
     "ER-07": "verified measured baseline",
-    "ER-08": "pending"
+    "ER-08": "candidate review and final matrix pending"
   },
   "role": "Root orchestrator, native read-only protocol and verification specialists, scoped single writers, fresh review per gate",
   "decisions": "docs/adr/0002-raft.md",
@@ -114,8 +114,8 @@
     "snapshot.red",
     "wal.red"
   ],
-  "next": "ER-08 provenance, full branch audit and candidate verification",
-  "head": "90cf5d86a51e69f32c009635c7a785e8a11ebbbe",
+  "next": "Reconcile independent branch findings, verify candidate and attach receipt to draft PR",
+  "head": "1fea6ba37e940d1a6e6aced706c761670393aafc",
   "review": "ER-00 native audit: specification and quality pass after one documentation repair (exact Windows commands and clean initial status).",
   "core": {
     "base": "6886cf578b8cc9a24b3d558b61b06a96bdc0a5fe",
@@ -217,6 +217,12 @@
       "head": "a7899025e2189e701ec3f6cddac772b57167a308",
       "ciUpdated": "2026-12-30T02:17:17Z",
       "ci": "https://github.com/anishsbala/Egalis/actions/runs/52661216010"
+    },
+    {
+      "task": "ER-07",
+      "head": "90cf5d86a51e69f32c009635c7a785e8a11ebbbe",
+      "ciUpdated": "2026-12-30T02:25:55Z",
+      "ci": "https://github.com/anishsbala/Egalis/actions/runs/52662376142"
     }
   ],
   "interruptions": [
@@ -260,6 +266,106 @@
     "ci": [
       52662376142,
       52662384930
+    ]
+  },
+  "contributions": {
+    "scope": "Egalis only. Non-merge reachable Git objects reviewed for distinct purposes. Pilot branches excluded.",
+    "baseline": "32e0c855d96af7154872d9e27352d2c7d3219005",
+    "defaultCount": 14,
+    "aspiration": 280,
+    "appliesAfter": "90cf5d86a51e69f32c009635c7a785e8a11ebbbe",
+    "pilot": "58e85b9eea27fdccb895997f5aaf8db0247b55e2",
+    "categories": [
+      "migration audit",
+      "model and controls",
+      "protocol",
+      "client and checker",
+      "simulation",
+      "recovery",
+      "filesystem",
+      "transport",
+      "group isolation",
+      "benchmark",
+      "measurement analysis"
+    ],
+    "units": [
+      {
+        "task": "ER-00",
+        "sha": "316cabe643b9cf535429a3a2030ea51eddf2841d",
+        "category": "migration audit",
+        "featureOnly": true,
+        "cumulative": 15
+      },
+      {
+        "task": "ER-01",
+        "sha": "6886cf578b8cc9a24b3d558b61b06a96bdc0a5fe",
+        "category": "model and controls",
+        "featureOnly": true,
+        "cumulative": 16
+      },
+      {
+        "task": "ER-02",
+        "sha": "b240f4cba76dd632567ea20e38895d76624cd555",
+        "category": "protocol",
+        "featureOnly": true,
+        "cumulative": 17
+      },
+      {
+        "task": "ER-03A",
+        "sha": "88304d54c7ebde8ecf5a61d9ff38144861df52ef",
+        "category": "client and checker",
+        "featureOnly": true,
+        "cumulative": 18
+      },
+      {
+        "task": "ER-03B",
+        "sha": "6a45adfe4ef0bacd93701d62906641934638544f",
+        "category": "simulation",
+        "featureOnly": true,
+        "cumulative": 19
+      },
+      {
+        "task": "ER-04A",
+        "sha": "172f9b5691688b39a01a8b780e93cf269afc9c72",
+        "category": "recovery",
+        "featureOnly": true,
+        "cumulative": 20
+      },
+      {
+        "task": "ER-04B",
+        "sha": "e035932cdb93209be66eac108bcb2ecb0a5fd665",
+        "category": "filesystem",
+        "featureOnly": true,
+        "cumulative": 21
+      },
+      {
+        "task": "ER-05",
+        "sha": "4f3890001858c47dd7d510571233a11cc73411aa",
+        "category": "transport",
+        "featureOnly": true,
+        "cumulative": 22
+      },
+      {
+        "task": "ER-06",
+        "sha": "a7899025e2189e701ec3f6cddac772b57167a308",
+        "category": "group isolation",
+        "featureOnly": true,
+        "cumulative": 23
+      },
+      {
+        "task": "ER-07",
+        "sha": "90cf5d86a51e69f32c009635c7a785e8a11ebbbe",
+        "category": "benchmark",
+        "featureOnly": true,
+        "cumulative": 24
+      },
+      {
+        "task": "ER-07",
+        "sha": "1fea6ba37e940d1a6e6aced706c761670393aafc",
+        "category": "measurement analysis",
+        "featureOnly": true,
+        "cumulative": 25
+      }
     ]
   }
 }

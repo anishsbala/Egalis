@@ -259,3 +259,49 @@ export after CI. Resumed against the same logs without repeating the runs.
 Independent results review reconciled all 25 records. The validator rejected
 altered throughput, percentile and completion count. See the [measured
 baseline](../bench/results.md) for scope and the decision to defer optimization.
+
+## ER-08 final review and retrospective
+
+Review the complete change since 32e0c85 against the safety and API
+contracts, reconcile findings, then verify the exact candidate with the
+full matrix. The final containing SHA and its own checks belong in the
+draft PR receipt to avoid a self-referential commit. The machine ledger
+records each preceding feature-only unit under contributions.units.
+
+### Contribution inventory at the addendum checkpoint
+
+The owner preference applies prospectively after 90cf5d8. The live default
+branch matched the audited base. It contains 14 distinct non-merge changes
+from the build harness through PreAccept replay. At resumption the Raft
+branch added ten. The validation report at 1fea6ba adds one more. All
+eleven showed + in git cherry against main and the local milestone 12 tip.
+Count each purpose once. No merges, copied branches or tags add credit.
+
+| Prior source | Evidence and eligibility |
+|---|---|
+| Historical design on main | docs/design.md blob 1ec460a8701561efc8499c1e67d3f5b6f2f95e60, last changed there by cdd8ef48ce2dd692ef48aaa35daa730cc6ae7444. Already in ancestry. Original research date unknown. The historical README describes reconstructed metadata. |
+| Separate agreement work | Slow agreement tests at 927d1c837f867998dc3e9c85056406722080886c and visibility checks at 58e85b9eea27fdccb895997f5aaf8db0247b55e2. The latter branch adds ten non-merge objects beyond main, excluded here. Recorded author dates July 16, 2026, original dates unverified. Different protocol, no import authorized. |
+| Orchestration worktree | Local workflow tip 6a09a44512083269b3a7649d2eb7929a828d4a66 and uncommitted changes remained untouched. Original work dates unknown. Excluded and subject to separate approval and conflict review. |
+
+The 280 planning reference exceeds the observed history because these gates
+group implementation, tests and contracts into cohesive review units.
+The earlier portfolio estimates for other repositories were not used for
+credit. No work was recovered, backdated, split retrospectively or merged.
+
+### Timing and review evidence
+
+Elapsed wall intervals from goal creation through the later CI update for
+each gate were 6m22s, 5m19s, 9m57s, 14m55s and 18m58s for ER-00 to ER-04.
+ER-05 elapsed 4h46m06s including a usage interruption of over four hours.
+ER-06 took 11m34s and the ER-07 measurement checkpoint took 8m38s.
+These timestamps include CI waits. Another usage interruption delayed export
+until after 07:46 UTC. No routine owner milestone decisions intervened.
+
+The simulator ran 24,892 events in the 1.352-second Debug Explore test
+(about 18,400 events/s on this machine, including test overhead). The
+history capacity and lost-acknowledgement regressions demonstrate defects
+caught before merge. Recovery needed one substantive review repair. Other
+review follow-ups improved documentation, fault coverage and assertions.
+There is no controlled single-agent comparison or reliable cost figure.
+Future work could isolate polling cost in paired trials. Membership changes,
+rebalancing and optimized reads remain outside the approved scope.
