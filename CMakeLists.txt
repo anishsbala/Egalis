@@ -120,6 +120,7 @@ if(BUILD_TESTING)
     target_link_options(er10_transport_tests PRIVATE -Wl,--wrap=bind -Wl,--wrap=connect -Wl,--wrap=send)
     gtest_discover_tests(er10_transport_tests)
     find_package(Python3 REQUIRED COMPONENTS Interpreter)
+    add_test(NAME er10_quorum COMMAND ${Python3_EXECUTABLE} -B ${CMAKE_SOURCE_DIR}/bench/test_quorum.py)
     add_test(NAME er10_linkage COMMAND ${Python3_EXECUTABLE}
       ${CMAKE_SOURCE_DIR}/bench/test_link.py ${CMAKE_NM}
       $<TARGET_FILE:egalis_loopback> $<TARGET_FILE:er07_benchmark>
@@ -135,8 +136,8 @@ if(BUILD_TESTING)
   gtest_discover_tests(egalis_raft_sim_tests)
   gtest_discover_tests(egalis_build_contract)
   add_executable(er10_observation_tests tests/unit/observe_test.cpp tests/unit/timing_test.cpp
-    tests/unit/storage_interval_test.cpp tests/unit/transition_timing_test.cpp)
-  target_include_directories(er10_observation_tests PRIVATE bench)
+    tests/unit/storage_interval_test.cpp tests/unit/transition_timing_test.cpp tests/unit/correlation_test.cpp)
+  target_include_directories(er10_observation_tests PRIVATE bench include)
   target_link_libraries(er10_observation_tests PRIVATE egalis_build_options GTest::gtest_main)
   gtest_discover_tests(er10_observation_tests)
   add_executable(egalis_unit_tests

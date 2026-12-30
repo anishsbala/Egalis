@@ -17,11 +17,17 @@ enum class Kind : unsigned { poll, client_poll, turn, timer, service, dispatch, 
   publish, bootstrap, encode, stage, write, file_sync, close, rename,
   directory_sync, recovery_sync, parent_sync,
   core, apply, restore, compact, reply, role, read, send, connect, lifetime,
-  attempt, timeout, peer_drop, admission_drop, listener, call, count };
+  attempt, timeout, peer_drop, admission_drop, listener, call, proposal, queued, sent,
+  received, decision, count };
 
 struct Site {
   std::uint64_t group{};
   int role{-1};
+};
+
+struct Correlation {
+  std::uint64_t leader{}, peer{}, term{}, probe{}, first{}, index{}, client{}, sequence{};
+  bool ack{};
 };
 
 struct Event {
@@ -31,6 +37,7 @@ struct Event {
   int requested{}, result{}, error{};
   Ns reference{};
   std::uint64_t bytes{};
+  Correlation key{};
 };
 
 // Bin zero holds zero. Bin k covers [2^(k-1), 2^k) nanoseconds.

@@ -65,6 +65,18 @@
         52757131910
       ],
       "result": "193/193 Linux x4 Debug, Release 2+191. Added six Linux publication and one portable unwind case. TLC, ER07 analysis and TSan passed."
+    },
+    {
+      "id": "ER-10A.6",
+      "review": "v2_load_review required validated call boundaries, socket purpose, terminal drops and real compaction controls. Guarded missing listener and corrected compact oracle on re-review. Resolved.",
+      "evidence": "Missing transfer failed compile. Portable Debug and Release 181/181 exit 0. Unprofiled transport matches base after whitespace normalization. Linux fixture pending.",
+      "sha": "248c6b9880f7ddb3cc7cdc60fa5c073633475e0a",
+      "uniquePending": 6,
+      "ciPassed": [
+        52758333890,
+        52758341816
+      ],
+      "result": "Linux 196/196 x4 Debug, Release 2+194. Two wrapper tests and real compact/restore/drop fixture. TLC, analysis and ER07 TSan passed."
     }
   ],
   "baseline": {
@@ -80,10 +92,10 @@
     ],
     "review": "launch_review confirmed merge, digest, Debug and inventory. Resolved discovery, Release and limits before commit."
   },
-  "next": "Verify profiled transport fixture then ER-10A.7 decisive request correlation",
+  "next": "Verify correlation CI then ER-10A.8 passive opposite readiness",
   "current": {
-    "id": "ER-10A.6",
-    "review": "v2_load_review required validated call boundaries, socket purpose, terminal drops and real compaction controls. Guarded missing listener and corrected compact oracle on re-review. Resolved.",
-    "evidence": "Missing transfer failed compile. Portable Debug and Release 181/181 exit 0. Unprofiled transport matches base after whitespace normalization. Linux fixture pending."
+    "id": "ER-10A.7",
+    "review": "v2_join_review checked correlation and offline join. Reused probes, empty ranges and clock overlaps censored. Added batched emitted-shape fixture and CTest registration.",
+    "evidence": "Missing header and module controls failed first. Fixed test namespace. Portable Debug and Release 183/183 exit 0. python -B bench/test_quorum.py 4/4. Actual matched sample completeness pending."
   }
 }

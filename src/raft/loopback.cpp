@@ -1,6 +1,7 @@
 #include "egalis/raft/loopback.hpp"
 #ifdef EGALIS_ER10
 #include "timing.hpp"
+#include "correlation.hpp"
 extern "C" void er10_loopback() {}
 #endif
 #ifdef EGALIS_ER10_PROBE
@@ -169,6 +170,9 @@ struct Connection {
   Packet packet;
   Clock::time_point expires = Clock::now() + 2s;
   std::optional<Request> request;
+#ifdef EGALIS_ER10
+  std::optional<er10::Correlation> trace;
+#endif
   explicit Connection(int fd, Phase p = Phase::receiving) : socket(fd), phase(p) {
 #ifdef EGALIS_ER10
     if (socket.lifetime) socket.lifetime->event.result = p == Phase::peer ? 2 : 3;
@@ -213,6 +217,13 @@ class Server {
       return;
     }
     ch.packet.bytes = wire::encode(envelope, id);
+#ifdef EGALIS_ER10
+    ch.trace = er10::identify(envelope);
+    if (ch.trace) {
+      const auto t = er10::now();
+      er10::emit({.begin=t, .end=t, .kind=er10::Kind::queued, .site=site(), .key=*ch.trace});
+    }
+#endif
   }
 
   void answer(Connection& ch, const Reply* reply = nullptr) {
@@ -234,8 +245,24 @@ class Server {
     auto start = Clock::now();
 #endif
 #ifdef EGALIS_ER10
-    auto effects = er10::measured(er10::Kind::core, site(), static_cast<int>(event.index()),
-                                   [&]{ return core.step(event); });
+    const auto before = site();
+    const auto begin = er10::now();
+    auto effects = core.step(event);
+    const auto end = er10::now();
+    er10::emit({.begin=begin, .end=end, .kind=er10::Kind::core, .site=before,
+                .result=static_cast<int>(event.index())});
+    if (auto packet = std::get_if<Envelope>(&event)) {
+      if (auto tag = er10::identify(*packet)) {
+        er10::emit({.begin=begin, .end=end, .kind=er10::Kind::received, .site=before, .key=*tag});
+        er10::decisions(*packet, effects, site(), begin, end);
+      }
+    } else if (auto p = std::get_if<Propose>(&event); p && prior == Role::leader && !core.stopped()) {
+      const auto& state = core.state();
+      er10::Correlation tag{.leader=id.self.value(), .term=state.term.value(),
+           .index=state.snapshot.index.value()+state.log.size(),
+           .client=p->request.client, .sequence=p->request.sequence};
+      er10::emit({.begin=begin, .end=end, .kind=er10::Kind::proposal, .site=before, .key=tag});
+    }
 #else
     auto effects = core.step(event);
 #endif
@@ -329,6 +356,10 @@ class Server {
         er10::Interval dropped(er10::Kind::peer_drop, site(), 0, 4);
       }
       if (ok && !ch.packet.done()) return;
+      if (ok && ch.trace) {
+        const auto t = er10::now();
+        er10::emit({.begin=t, .end=t, .kind=er10::Kind::sent, .site=site(), .key=*ch.trace});
+      }
 #else
     } else if (!ch.packet.write_to(ch.socket.fd) || ch.packet.done()) {
 #endif
