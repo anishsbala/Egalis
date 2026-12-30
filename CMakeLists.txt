@@ -103,6 +103,10 @@ if(BUILD_TESTING)
   target_link_libraries(egalis_raft_sim_tests PRIVATE egalis_raft egalis_history egalis_schedule GTest::gtest_main)
   gtest_discover_tests(egalis_raft_sim_tests)
   gtest_discover_tests(egalis_build_contract)
+  add_executable(er10_observation_tests tests/unit/observe_test.cpp)
+  target_include_directories(er10_observation_tests PRIVATE bench)
+  target_link_libraries(er10_observation_tests PRIVATE egalis_build_options GTest::gtest_main)
+  gtest_discover_tests(er10_observation_tests)
   add_executable(egalis_unit_tests
     tests/unit/types_test.cpp tests/unit/command_test.cpp tests/unit/messages_test.cpp
     tests/unit/events_test.cpp tests/unit/replica_test.cpp tests/unit/dependencies_test.cpp

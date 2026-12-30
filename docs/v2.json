@@ -5,7 +5,7 @@
   "worktree": "C:/Coding Projects/Egalis-v2",
   "base": "fde382b760c3b0e694709762e4687ad9d2b7551b",
   "issue": "https://github.com/anishsbala/Egalis/issues/7",
-  "draft": null,
+  "draft": "https://github.com/anishsbala/Egalis/pull/8",
   "mergedUnits": 27,
   "previousProgram": 13,
   "additionalTarget": 253,
@@ -13,7 +13,17 @@
     63,
     64
   ],
-  "commits": [],
+  "commits": [
+    {
+      "id": "ER-10A.1",
+      "sha": "567ad3b8ce11ed1f62c9be15133a07feda588668",
+      "uniquePending": 1,
+      "ciPassed": [
+        52754513057,
+        52754539657
+      ]
+    }
+  ],
   "baseline": {
     "ci": 52751531303,
     "linux": "176/176 per GCC/Clang Debug sanitizer on/off, Release 2+174, separate four-worker TSan smoke completed",
@@ -27,5 +37,10 @@
     ],
     "review": "launch_review confirmed merge, digest, Debug and inventory. Resolved discovery, Release and limits before commit."
   },
-  "next": "ER-10A.2 bounded observation primitives; no changes to Core, scheduling, persistence behavior or 512 limit."
+  "next": "ER-10A.3 isolated Linux benchmark linkage and symbol checks",
+  "current": {
+    "id": "ER-10A.2",
+    "evidence": "Missing header red. Unsafe move and copy assertions failed before fix. Debug and Release 175/175 exit 0 including 5 Observation controls. Linux pending.",
+    "review": "buffer_review found pointer invalidation on move. Deleted copy and move operations, re-review approved."
+  }
 }
