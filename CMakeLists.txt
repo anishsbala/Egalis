@@ -28,6 +28,14 @@ if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
   target_sources(egalis_raft PRIVATE src/raft/wal.cpp src/raft/loopback.cpp)
   add_executable(egalis_loopback src/raft/loopback_main.cpp)
   target_link_libraries(egalis_loopback PRIVATE egalis_raft)
+
+  # Compile a separate instrumented transport for the benchmark only.
+  find_package(Threads REQUIRED)
+  add_executable(er07_benchmark bench/benchmark.cpp src/raft/loopback.cpp)
+  target_include_directories(er07_benchmark PRIVATE bench)
+  target_compile_definitions(er07_benchmark PRIVATE EGALIS_PROFILE_LOOPBACK)
+  target_link_libraries(er07_benchmark PRIVATE egalis_raft Threads::Threads)
+  target_link_options(er07_benchmark PRIVATE -Wl,--wrap=fsync)
 endif()
 
 add_library(egalis_foundation

@@ -235,3 +235,15 @@ replication keys, separate timers and bounded queues. Alternate bounded
 poll turns, assuming completing storage. Prove isolation with different
 leaders, stalled group, host restart and independent histories in actual
 processes and deterministic schedules. Preserve single-group behavior.
+
+ER-06 at a789902 passed [PR CI](https://github.com/anishsbala/Egalis/actions/runs/52661216010) and [push CI](https://github.com/anishsbala/Egalis/actions/runs/52661209344).
+Linux verified 176/176, distinct leaders, group 2 progress during a group 1 stall and a 13-attempt recovery history.
+
+## ER-07 performance and quality evidence
+
+Measure Linux Release on three loopback processes, one versus two groups,
+identical fixed operation streams for uniform and hot keys, concurrency,
+payload, warmup, repeated trials, configured storage and per-group balance.
+Collect raw results and environment, client and server phase costs, full
+distributions and errors. Profile before any optimization. Separate runner
+variability from engine behavior. Keep benchmark output out of runtime code.

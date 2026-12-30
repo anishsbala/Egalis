@@ -12,8 +12,8 @@
     "ER-03": "verified within bounds",
     "ER-04": "verified under ADR 0003",
     "ER-05": "verified within documented bounds",
-    "ER-06": "Linux verification pending",
-    "ER-07": "pending",
+    "ER-06": "verified within documented bounds",
+    "ER-07": "measurement pending",
     "ER-08": "pending"
   },
   "role": "Root orchestrator, native read-only protocol and verification specialists, scoped single writers, fresh review per gate",
@@ -114,8 +114,8 @@
     "snapshot.red",
     "wal.red"
   ],
-  "next": "ER-06 integration, exact revision CI then ER-07",
-  "head": "4f3890001858c47dd7d510571233a11cc73411aa",
+  "next": "Run Linux profiles, inspect raw results and race-check status",
+  "head": "a7899025e2189e701ec3f6cddac772b57167a308",
   "review": "ER-00 native audit: specification and quality pass after one documentation repair (exact Windows commands and clean initial status).",
   "core": {
     "base": "6886cf578b8cc9a24b3d558b61b06a96bdc0a5fe",
@@ -211,6 +211,12 @@
       "head": "4f3890001858c47dd7d510571233a11cc73411aa",
       "ciUpdated": "2026-12-30T02:05:43Z",
       "ci": "https://github.com/anishsbala/Egalis/actions/runs/52659621063"
+    },
+    {
+      "task": "ER-06",
+      "head": "a7899025e2189e701ec3f6cddac772b57167a308",
+      "ciUpdated": "2026-12-30T02:17:17Z",
+      "ci": "https://github.com/anishsbala/Egalis/actions/runs/52661216010"
     }
   ],
   "interruptions": [
@@ -237,6 +243,15 @@
     "review": "native split_review specification and quality pass; guide preserved and extended after encoding error",
     "local": "ER-00 commands exit 0 Debug 170/170 6.83s Release 170/170 3.52s, 5/5 focused independently rerun",
     "red": "build/er06-red.log SHA256 163D588E1780C7C80BE9C9B4559BEFA75AA0A25221D1A1693187B0E74E493CA5 and build/er06-host-red.log missing interfaces, negative routing tests retained",
-    "limits": "two fixed ranges, same voter hosts, independent queues and storage, fairness assumes completing sync"
+    "limits": "two fixed ranges, same voter hosts, independent queues and storage, fairness assumes completing sync",
+    "linux": "176/176 x4 Debug, 2 integration + 174 remaining Release. Distinct leaders 2 and 1, group 1 stalled while 2 committed, 13-attempt history valid, 4.69s"
+  },
+  "performance": {
+    "base": "a7899025e2189e701ec3f6cddac772b57167a308",
+    "implementer": "native performance",
+    "review": "native perf_review pre-CI pass. Added separate TSan probe and trial for threaded load generator.",
+    "local": "ER-00 commands exit 0 Debug 170/170 6.24s Release 170/170 4.89s, python -B bench/test_er07.py 2/2",
+    "red": "build/er07-red.log SHA256 A6B2E608EC988B0299EA98BCD1ACEF3FC685571CB0C609F686AED53EC8AE4FEC",
+    "controls": "24 fresh clusters, 100 measured + 12 warmup calls each, 3 voters, 32 bytes, 50/30/20 GET/PUT/CAS, concurrency 1/4, uniform or hot, 3 repeats"
   }
 }

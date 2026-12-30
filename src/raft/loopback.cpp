@@ -1,6 +1,9 @@
 #include "egalis/raft/loopback.hpp"
 #include "egalis/raft/client.hpp"
 
+#ifdef EGALIS_PROFILE_LOOPBACK
+#include "profile.hpp"
+#endif
 #include <arpa/inet.h>
 #include <poll.h>
 #include <sys/socket.h>
@@ -148,7 +151,13 @@ class Server {
 
   void step(const Event& event) {
     const auto prior = core.role();
+#ifdef EGALIS_PROFILE_LOOPBACK
+    auto start = Clock::now();
+#endif
     auto effects = core.step(event);
+#ifdef EGALIS_PROFILE_LOOPBACK
+    er07::observe(core, event, effects, start);
+#endif
     if (core.stopped()) throw std::runtime_error("Raft storage stopped");
     if (effects.arm) {
       timer = effects.arm;
