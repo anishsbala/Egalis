@@ -1,6 +1,6 @@
 #include "egalis/raft/loopback.hpp"
 #ifdef EGALIS_ER10
-#include "observe.hpp"
+#include "timing.hpp"
 extern "C" void er10_loopback() {}
 #endif
 #ifdef EGALIS_ER10_PROBE
@@ -95,7 +95,12 @@ std::optional<wire::Response> exchange_frame(const Cluster& cluster, Node node,
   if (!socket.dial(address(cluster, node))) return {};
   while (Clock::now() < until) {
     pollfd p{socket.fd, static_cast<short>(out.done() ? POLLIN : POLLOUT), 0};
+#ifdef EGALIS_ER10
+    int rc = er10::measure_poll(er10::Kind::client_poll, {id.group.value()}, 10,
+                                [&]{ return poll(&p, 1, 10); }).result;
+#else
     int rc = poll(&p, 1, 10);
+#endif
     if (rc < 0 && errno != EINTR) return {};
     if (rc <= 0) continue;
     if (!out.done()) {
@@ -134,6 +139,10 @@ class Server {
   std::optional<Timer> timer;
   Clock::time_point deadline;
   std::list<Connection> channels;
+#ifdef EGALIS_ER10
+  er10::Site site() const { return {id.group.value(), static_cast<int>(core.role())}; }
+  er10::Ns last_turn{};
+#endif
   static constexpr std::size_t incoming = 32, outgoing = 16;
 
   void send_peer(const Envelope& envelope) {
@@ -184,6 +193,9 @@ class Server {
   }
 
   void dispatch(Connection& ch, const wire::Frame& frame) {
+#ifdef EGALIS_ER10
+    er10::Interval dispatch_time(er10::Kind::dispatch, site(), 0, static_cast<int>(frame.index()));
+#endif
     ch.phase = Phase::closed;
     if (auto e = std::get_if<Envelope>(&frame)) {
       step(*e);
@@ -200,8 +212,13 @@ class Server {
     }
   }
 
+#ifdef EGALIS_ER10
+  void service(Connection& ch, short events, er10::Interval& turn) {
+    if (er10::check_expiry(Clock::now(), ch.expires, turn)) {
+#else
   void service(Connection& ch, short events) {
     if (Clock::now() >= ch.expires) {
+#endif
       ch.phase = Phase::closed;
       return;
     }
@@ -238,23 +255,50 @@ class Server {
   }
 
   void turn(int wait_ms) {
+#ifdef EGALIS_ER10
+    er10::Interval turn_time(er10::Kind::turn, site(), last_turn);
+    last_turn = turn_time.event.begin;
+    if (Clock::now() >= deadline) {
+      er10::Interval fired(er10::Kind::timer, site(), er10::stamp(deadline));
+      turn_time.event.result |= 1;
+      step(*timer);
+    }
+#else
     if (Clock::now() >= deadline) step(*timer);
+#endif
     std::vector<pollfd> polls{{listener.fd, POLLIN, 0}};
     for (auto& ch : channels) {
       const bool write = ch.phase == Phase::replying || ch.phase == Phase::peer;
       polls.push_back({ch.socket.fd, static_cast<short>(write ? POLLOUT : POLLIN), 0});
     }
+#ifdef EGALIS_ER10
+    const auto wait = er10::measure_poll(er10::Kind::poll, site(), wait_ms,
+        [&]{ return poll(polls.data(), polls.size(), wait_ms); });
+    if (wait.result > 0) turn_time.event.result |= 2;
+    if (wait.result < 0) {
+#else
     if (poll(polls.data(), polls.size(), wait_ms) < 0) {
+#endif
       if (errno == EINTR) return;
       throw std::runtime_error("poll failed");
     }
     auto it = channels.begin();
     for (std::size_t i = 1; i < polls.size(); ++i) {
       auto& ch = *it++;
+#ifdef EGALIS_ER10
+      er10::Interval serviced(er10::Kind::service, site(),
+                              polls[i].revents ? wait.end : 0, static_cast<int>(ch.phase));
+      serviced.event.requested = polls[i].revents;
+      service(ch, polls[i].revents, turn_time);
+#else
       service(ch, polls[i].revents);
+#endif
     }
     channels.remove_if([](const auto& ch) { return ch.phase == Phase::closed; });
     if (polls.front().revents & POLLIN) {
+#ifdef EGALIS_ER10
+      er10::Interval accepted(er10::Kind::accept, site(), wait.end);
+#endif
       int fd = accept4(listener.fd, nullptr, nullptr, SOCK_NONBLOCK | SOCK_CLOEXEC);
       if (fd >= 0) {
         if (channels.size() < incoming) channels.emplace_back(fd);

@@ -13,11 +13,19 @@
 
 namespace er10 {
 using Ns = std::uint64_t;
-enum class Kind : unsigned { poll, turn, count };
+enum class Kind : unsigned { poll, client_poll, turn, timer, service, dispatch, accept, count };
+
+struct Site {
+  std::uint64_t group{};
+  int role{-1};
+};
 
 struct Event {
   Ns begin{}, end{};
   Kind kind{};
+  Site site{};
+  int requested{}, result{}, error{};
+  Ns reference{};
 };
 
 // Bin zero holds zero. Bin k covers [2^(k-1), 2^k) nanoseconds.

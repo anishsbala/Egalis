@@ -29,6 +29,18 @@
       "review": "buffer_review found pointer invalidation on move. Deleted copy and move operations, re-review approved.",
       "sha": "ef5d266d7bf683fc1a7f37c8836772046aad1639",
       "uniquePending": 2
+    },
+    {
+      "id": "ER-10A.3",
+      "review": "link_review approved isolation. Added marker-free plain contamination control.",
+      "evidence": "Six synthetic invalid links rejected. Both portable configurations 175/175 exit 0. Real ELF checks pending Linux CI.",
+      "sha": "9fcabe76b514e6fd28ed5ba3018b4299efb67ccd",
+      "uniquePending": 3,
+      "ciPassed": [
+        52755203116,
+        52755211960
+      ],
+      "result": "Includes ER-10A.2. Linux 182/182 x4 Debug, Release 2+180. Baseline plus five capture tests and ELF/map test. Model, analysis, ER07 TSan passed."
     }
   ],
   "baseline": {
@@ -44,10 +56,10 @@
     ],
     "review": "launch_review confirmed merge, digest, Debug and inventory. Resolved discovery, Release and limits before commit."
   },
-  "next": "Verify Linux binary maps on CI before ER-10A.4 poll instrumentation.",
+  "next": "Check exact Linux run then ER-10A.5 publication stages",
   "current": {
-    "id": "ER-10A.3",
-    "review": "link_review approved isolation. Added marker-free plain contamination control.",
-    "evidence": "Six synthetic invalid links rejected. Both portable configurations 175/175 exit 0. Real ELF checks pending Linux CI."
+    "id": "ER-10A.4",
+    "review": "timing_review identified expiry masked by readiness. Moved accounting to original service check, rechecked and asserted combined flags.",
+    "evidence": "Missing timing header and expiry helper failed compilation. Both portable suites 178/178 exit 0. Controlled EINTR/error calls once, timeout overshoot, nested expiry. Real pipe and Linux suite pending. Binding and export pending."
   }
 }
