@@ -6,6 +6,7 @@ import sys
 import tempfile
 
 import er07
+import accounting
 
 
 def smoke(binary, base):
@@ -50,6 +51,10 @@ def smoke(binary, base):
             raise RuntimeError("missing paths")
         if bool(counts["observer"]) != binary.endswith("plus"):
             raise RuntimeError("observer isolation")
+        summary = accounting.analyze(root, result, binary.endswith("plus"))
+        if not summary["joined"]:
+            raise RuntimeError("no complete decisive path")
+        print("ER10 joined", len(summary["joined"]), summary["unresolved"])
         print("ER10 smoke", binary, dict(counts))
 
 

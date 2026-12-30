@@ -121,6 +121,7 @@ if(BUILD_TESTING)
     gtest_discover_tests(er10_transport_tests)
     find_package(Python3 REQUIRED COMPONENTS Interpreter)
     add_test(NAME er10_readiness COMMAND ${Python3_EXECUTABLE} -B ${CMAKE_SOURCE_DIR}/bench/test_readiness.py)
+    add_test(NAME er10_accounting COMMAND ${Python3_EXECUTABLE} -B ${CMAKE_SOURCE_DIR}/bench/test_accounting.py)
     add_test(NAME er10_quorum COMMAND ${Python3_EXECUTABLE} -B ${CMAKE_SOURCE_DIR}/bench/test_quorum.py)
     add_test(NAME er10_linkage COMMAND ${Python3_EXECUTABLE}
       ${CMAKE_SOURCE_DIR}/bench/test_link.py ${CMAKE_NM}

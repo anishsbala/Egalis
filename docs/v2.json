@@ -101,6 +101,18 @@
         52760519218
       ],
       "result": "Linux 201 x4 Debug and Release 2+199 exit 0. Passive pipe + Python readiness suite. TLC, ER07 analysis and TSan passed."
+    },
+    {
+      "id": "ER-10A.9a",
+      "review": "v2_capture_review resolved CPU duplication, failed output and allocation hazard. Smoke validates W and individual worker event counts.",
+      "evidence": "Missing header control. 185/185 Debug and Release portable exit 0. Linux smoke and TSan pending. Host process CPU covers entire capture, client CPU covers measured release to completion once.",
+      "sha": "a899d1b89f20ec025627ed503679383253c64dad",
+      "uniquePending": 9,
+      "ciPassed": [
+        52761481165,
+        52761489521
+      ],
+      "result": "Linux 203 x4 Debug, Release 2+201. Both capture tests and Release B/B+ smoke 112 calls each. ER07 and B+ four-worker TSan ran. TLC and analysis passed."
     }
   ],
   "baseline": {
@@ -116,14 +128,14 @@
     ],
     "review": "launch_review confirmed merge, digest, Debug and inventory. Resolved discovery, Release and limits before commit."
   },
-  "next": "Check smoke logs and individual worker assignment then ER-10A.9b",
-  "current": {
-    "id": "ER-10A.9a",
-    "review": "v2_capture_review resolved CPU duplication, failed output and allocation hazard. Smoke validates W and individual worker event counts.",
-    "evidence": "Missing header control. 185/185 Debug and Release portable exit 0. Linux smoke and TSan pending. Host process CPU covers entire capture, client CPU covers measured release to completion once."
-  },
+  "next": "Check real B/B+ and TSan path reconciliation before ER-10A.10",
   "estimate": [
     64,
     65
-  ]
+  ],
+  "current": {
+    "id": "ER-10A.9b",
+    "review": "v2_time_review and account_recheck. Added preclip containment, event histogram reconstruction and calibration integrity after malformed data escaped.",
+    "evidence": "Missing module and malformed calibration red. 16 Python controls passed. Linux smoke pending."
+  }
 }
