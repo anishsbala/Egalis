@@ -44,15 +44,29 @@ sockaddr_in address(const Cluster& c, Node node) {
 int tcp() { return socket(AF_INET, SOCK_STREAM | SOCK_NONBLOCK | SOCK_CLOEXEC, 0); }
 
 struct Socket {
+#ifdef EGALIS_ER10
+  std::optional<er10::Interval> lifetime;
+#endif
   int fd;
-  explicit Socket(int f) : fd(f) {}
+  explicit Socket(int f) : fd(f) {
+#ifdef EGALIS_ER10
+    if (f >= 0) lifetime.emplace(er10::Kind::lifetime, er10::current).event.requested = f;
+#endif
+  }
   Socket(const Socket&) = delete;
   Socket& operator=(const Socket&) = delete;
   ~Socket() { if (fd >= 0) close(fd); }
 
   bool dial(sockaddr_in a) const {
+#ifdef EGALIS_ER10
+    if (fd < 0) return false;
+    return er10::transfer(er10::Kind::connect, er10::current, fd,
+        [&]{ return connect(fd, reinterpret_cast<sockaddr*>(&a), sizeof(a)); }) == 0 ||
+        errno == EINPROGRESS;
+#else
     return fd >= 0 && (connect(fd, reinterpret_cast<sockaddr*>(&a), sizeof(a)) == 0 ||
                        errno == EINPROGRESS);
+#endif
   }
 };
 
@@ -65,7 +79,12 @@ struct Packet {
   std::size_t cursor = 0;
 
   bool write_to(int fd) {
+#ifdef EGALIS_ER10
+    auto n = er10::transfer(er10::Kind::send, er10::current, fd,
+        [&]{ return send(fd, bytes.data() + cursor, bytes.size() - cursor, MSG_NOSIGNAL); });
+#else
     auto n = send(fd, bytes.data() + cursor, bytes.size() - cursor, MSG_NOSIGNAL);
+#endif
     if (n < 0) return retry();
     cursor += n;
     return n > 0;
@@ -73,7 +92,12 @@ struct Packet {
 
   bool read_from(int fd) {
     std::array<char, 16384> chunk;
+#ifdef EGALIS_ER10
+    auto n = er10::transfer(er10::Kind::read, er10::current, fd,
+        [&]{ return recv(fd, chunk.data(), chunk.size(), 0); });
+#else
     auto n = recv(fd, chunk.data(), chunk.size(), 0);
+#endif
     if (n < 0) return retry();
     if (!n) return false;
     bytes.append(chunk.data(), n);
@@ -90,8 +114,17 @@ struct Packet {
 std::optional<wire::Response> exchange_frame(const Cluster& cluster, Node node,
                                              const wire::Frame& input, Clock::time_point until) {
   const auto id = cluster.identity(node);
+#ifdef EGALIS_ER10
+  er10::Context context({id.group.value()});
+  er10::Interval attempt(er10::Kind::attempt, er10::current);
+  attempt.event.reference = input.index();
+  attempt.event.requested = static_cast<int>(node.value());
+#endif
   Packet out{wire::encode(input, id)}, in;
   Socket socket(tcp());
+#ifdef EGALIS_ER10
+  if (socket.lifetime) socket.lifetime->event.result = 1;
+#endif
   if (!socket.dial(address(cluster, node))) return {};
   while (Clock::now() < until) {
     pollfd p{socket.fd, static_cast<short>(out.done() ? POLLIN : POLLOUT), 0};
@@ -111,11 +144,21 @@ std::optional<wire::Response> exchange_frame(const Cluster& cluster, Node node,
       if (!in.read_from(p.fd)) return {};
       if (in.done()) {
         auto frame = wire::decode(in.bytes, id);
+#ifdef EGALIS_ER10
+        if (auto response = std::get_if<wire::Response>(&frame)) {
+          attempt.event.result = response->completed ? 1 : (response->leader ? 2 : 3);
+          return *response;
+        }
+#else
         if (auto response = std::get_if<wire::Response>(&frame)) return *response;
+#endif
         return {};
       }
     } catch (const std::invalid_argument&) { return {}; }
   }
+#ifdef EGALIS_ER10
+  attempt.event.result = 4;
+#endif
   return {};
 }
 
@@ -126,10 +169,17 @@ struct Connection {
   Packet packet;
   Clock::time_point expires = Clock::now() + 2s;
   std::optional<Request> request;
-  explicit Connection(int fd, Phase p = Phase::receiving) : socket(fd), phase(p) {}
+  explicit Connection(int fd, Phase p = Phase::receiving) : socket(fd), phase(p) {
+#ifdef EGALIS_ER10
+    if (socket.lifetime) socket.lifetime->event.result = p == Phase::peer ? 2 : 3;
+#endif
+  }
 };
 
 class Server {
+#ifdef EGALIS_ER10_FIXTURE
+  friend struct TurnFixture;
+#endif
   const Cluster cluster;
   const codec::Identity id;
   Socket listener{tcp()};
@@ -146,9 +196,19 @@ class Server {
   static constexpr std::size_t incoming = 32, outgoing = 16;
 
   void send_peer(const Envelope& envelope) {
+#ifdef EGALIS_ER10
+    if (channels.size() >= incoming + outgoing) {
+      er10::Interval drop(er10::Kind::peer_drop, site(), 0, 1);
+      return;
+    }
+#else
     if (channels.size() >= incoming + outgoing) return; // Raft retries via its own timers.
+#endif
     auto& ch = channels.emplace_back(tcp(), Phase::peer);
     if (!ch.socket.dial(address(cluster, envelope.to))) {
+#ifdef EGALIS_ER10
+      er10::Interval drop(er10::Kind::peer_drop, site(), 0, 2);
+#endif
       channels.pop_back();
       return;
     }
@@ -156,6 +216,9 @@ class Server {
   }
 
   void answer(Connection& ch, const Reply* reply = nullptr) {
+#ifdef EGALIS_ER10
+    er10::Interval reply_time(er10::Kind::reply, site());
+#endif
     wire::Response response{id.group, id.self, app.applied(), core.role() == Role::leader, {}, {}};
     if (reply) {
       response.completed = reply->request;
@@ -170,7 +233,12 @@ class Server {
 #ifdef EGALIS_PROFILE_LOOPBACK
     auto start = Clock::now();
 #endif
+#ifdef EGALIS_ER10
+    auto effects = er10::measured(er10::Kind::core, site(), static_cast<int>(event.index()),
+                                   [&]{ return core.step(event); });
+#else
     auto effects = core.step(event);
+#endif
 #ifdef EGALIS_PROFILE_LOOPBACK
     er07::observe(core, event, effects, start);
 #endif
@@ -179,8 +247,20 @@ class Server {
       timer = effects.arm;
       deadline = Clock::now() + 40ms * timer->delay;
     }
+#ifdef EGALIS_ER10
+    er10::current = site();
+    if (prior != core.role()) {
+      er10::Interval change(er10::Kind::role, site(), 0, static_cast<int>(prior));
+      change.event.reference = core.state().term.value();
+    }
+    if (effects.restore)
+      er10::measured(er10::Kind::restore, site(), 0, [&]{ app.restore(*effects.restore); });
+    for (const auto& reply : er10::measured(er10::Kind::apply, site(),
+          static_cast<int>(effects.apply.size()), [&]{ return app.consume(effects.apply); })) {
+#else
     if (effects.restore) app.restore(*effects.restore);
     for (const auto& reply : app.consume(effects.apply)) {
+#endif
       for (auto& ch : channels)
         if (ch.phase == Phase::waiting && ch.request == reply.request) answer(ch, &reply);
     }
@@ -189,7 +269,11 @@ class Server {
                 << " role " << static_cast<int>(core.role()) << '\n';
     for (const auto& msg : effects.send) send_peer(msg);
     if (app.applied().value() - core.state().snapshot.index.value() >= 16)
+#ifdef EGALIS_ER10
+      er10::measured(er10::Kind::compact, site(), 0, [&]{ step(Compact{id.group, id.self}); });
+#else
       step(Compact{id.group, id.self});
+#endif
   }
 
   void dispatch(Connection& ch, const wire::Frame& frame) {
@@ -215,6 +299,9 @@ class Server {
 #ifdef EGALIS_ER10
   void service(Connection& ch, short events, er10::Interval& turn) {
     if (er10::check_expiry(Clock::now(), ch.expires, turn)) {
+      if (ch.phase == Phase::peer) {
+        er10::Interval dropped(er10::Kind::peer_drop, site(), 0, 3);
+      }
 #else
   void service(Connection& ch, short events) {
     if (Clock::now() >= ch.expires) {
@@ -235,7 +322,16 @@ class Server {
       }
       // Never catch storage or application errors as malformed packets.
       if (frame) dispatch(ch, *frame);
+#ifdef EGALIS_ER10
+    } else {
+      const bool ok = ch.packet.write_to(ch.socket.fd);
+      if (!ok && ch.phase == Phase::peer) {
+        er10::Interval dropped(er10::Kind::peer_drop, site(), 0, 4);
+      }
+      if (ok && !ch.packet.done()) return;
+#else
     } else if (!ch.packet.write_to(ch.socket.fd) || ch.packet.done()) {
+#endif
       ch.phase = Phase::closed;
     }
   }
@@ -246,6 +342,13 @@ class Server {
         wal(dir, id, mode, [rng = std::mt19937(std::random_device{}())]() mutable { return rng(); }),
         core(wal.core()), app(c.group, node) {
     wire::validate(core.state());
+#ifdef EGALIS_ER10
+    er10::Context context(site());
+    if (listener.lifetime) {
+      listener.lifetime->event.kind = er10::Kind::listener;
+      listener.lifetime->event.site = site();
+    }
+#endif
     step(Start{id.group, node});
     auto a = address(c, node);
     int yes = 1;
@@ -256,6 +359,7 @@ class Server {
 
   void turn(int wait_ms) {
 #ifdef EGALIS_ER10
+    er10::Context context(site());
     er10::Interval turn_time(er10::Kind::turn, site(), last_turn);
     last_turn = turn_time.event.begin;
     if (Clock::now() >= deadline) {
@@ -300,9 +404,20 @@ class Server {
       er10::Interval accepted(er10::Kind::accept, site(), wait.end);
 #endif
       int fd = accept4(listener.fd, nullptr, nullptr, SOCK_NONBLOCK | SOCK_CLOEXEC);
+#ifdef EGALIS_ER10
+      accepted.event.result = fd;
+      if (fd < 0) accepted.event.error = errno;
+#endif
       if (fd >= 0) {
         if (channels.size() < incoming) channels.emplace_back(fd);
+#ifdef EGALIS_ER10
+        else {
+          er10::Interval dropped(er10::Kind::admission_drop, site());
+          close(fd);
+        }
+#else
         else close(fd);
+#endif
       } else if (!retry() && errno != ECONNABORTED) {
         throw std::runtime_error("accept failed");
       }
@@ -344,16 +459,29 @@ std::optional<wire::Response> status(const Cluster& c, Node node) {
 std::optional<wire::Response> call(const Cluster& c, const Request& req,
                                    std::chrono::milliseconds timeout) {
   c.identity(Node{1}).validate(req.command);
+#ifdef EGALIS_ER10
+  er10::Interval logical(er10::Kind::call, {c.group.value()}, req.sequence);
+#endif
   auto deadline = Clock::now() + timeout;
   while (Clock::now() < deadline) {
     for (unsigned i = 1; i <= c.count && Clock::now() < deadline; ++i) {
       Node node{i};
       auto reply = exchange_frame(c, node, Propose{c.group, node, req},
                                   std::min(deadline, Clock::now() + 600ms));
+#ifdef EGALIS_ER10
+      if (reply && reply->completed == req && Clock::now() < deadline) {
+        logical.event.result = 1;
+        return reply;
+      }
+#else
       if (reply && reply->completed == req && Clock::now() < deadline) return reply;
+#endif
     }
     std::this_thread::sleep_for(30ms);
   }
+#ifdef EGALIS_ER10
+  er10::Interval timeout_event(er10::Kind::timeout, {c.group.value()});
+#endif
   return {};
 }
 }  // namespace egalis::raft::loopback

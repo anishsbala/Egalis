@@ -53,6 +53,18 @@
         52756230984
       ],
       "result": "Linux 186 x4 Debug, Release 2+184 exit 0. Added 3 portable timing controls and Linux pipe. TLC, analysis and ER07 TSan passed."
+    },
+    {
+      "id": "ER-10A.5",
+      "review": "v2_wal_review confirmed plain path and identified coverage gaps. Added live directory failure and short/interrupted write order.",
+      "evidence": "Missing sync categories failed compile. Portable Debug and Release 179/179 exit 0. Stripping ER10 guards reproduces merged WAL. Linux injection pending. Publication bytes mean encoded length, write bytes are positive results only, rename bytes are visible length before durable sync.",
+      "sha": "3d76ca3f756d069e9bd20e79b19ba21e653285d2",
+      "uniquePending": 5,
+      "ciPassed": [
+        52757124123,
+        52757131910
+      ],
+      "result": "193/193 Linux x4 Debug, Release 2+191. Added six Linux publication and one portable unwind case. TLC, ER07 analysis and TSan passed."
     }
   ],
   "baseline": {
@@ -68,10 +80,10 @@
     ],
     "review": "launch_review confirmed merge, digest, Debug and inventory. Resolved discovery, Release and limits before commit."
   },
-  "next": "Verify Linux fault controls then ER-10A.6 transition and transport",
+  "next": "Verify profiled transport fixture then ER-10A.7 decisive request correlation",
   "current": {
-    "id": "ER-10A.5",
-    "review": "v2_wal_review confirmed plain path and identified coverage gaps. Added live directory failure and short/interrupted write order.",
-    "evidence": "Missing sync categories failed compile. Portable Debug and Release 179/179 exit 0. Stripping ER10 guards reproduces merged WAL. Linux injection pending. Publication bytes mean encoded length, write bytes are positive results only, rename bytes are visible length before durable sync."
+    "id": "ER-10A.6",
+    "review": "v2_load_review required validated call boundaries, socket purpose, terminal drops and real compaction controls. Guarded missing listener and corrected compact oracle on re-review. Resolved.",
+    "evidence": "Missing transfer failed compile. Portable Debug and Release 181/181 exit 0. Unprofiled transport matches base after whitespace normalization. Linux fixture pending."
   }
 }

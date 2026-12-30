@@ -51,4 +51,30 @@ inline bool check_expiry(std::chrono::steady_clock::time_point current,
   turn.event.result |= 4;
   return true;
 }
+
+template<class Call>
+decltype(auto) measured(Kind kind, Site site, int detail, Call call) {
+  Interval span(kind, site, 0, detail);
+  return call();
+}
+
+template<class Call>
+auto transfer(Kind kind, Site site, int fd, Call call) {
+  Interval span(kind, site);
+  span.event.requested = fd;
+  auto n = call();
+  if (n < 0) span.event.error = errno;
+  else span.event.bytes = static_cast<std::uint64_t>(n);
+  return n;
+}
+
+// Socket helpers share the current thread's host turn or client exchange.
+inline thread_local Site current{};
+struct Context {
+  Site prior = current;
+  explicit Context(Site site) noexcept { current = site; }
+  Context(const Context&) = delete;
+  Context& operator=(const Context&) = delete;
+  ~Context() { current = prior; }
+};
 }  // namespace er10

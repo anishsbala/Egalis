@@ -15,7 +15,9 @@ namespace er10 {
 using Ns = std::uint64_t;
 enum class Kind : unsigned { poll, client_poll, turn, timer, service, dispatch, accept,
   publish, bootstrap, encode, stage, write, file_sync, close, rename,
-  directory_sync, recovery_sync, parent_sync, count };
+  directory_sync, recovery_sync, parent_sync,
+  core, apply, restore, compact, reply, role, read, send, connect, lifetime,
+  attempt, timeout, peer_drop, admission_drop, listener, call, count };
 
 struct Site {
   std::uint64_t group{};
