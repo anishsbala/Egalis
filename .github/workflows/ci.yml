@@ -35,3 +35,18 @@ jobs:
         run: gh release download v1.8.0 --repo tlaplus/tlaplus --pattern tla2tools.jar --dir build
       - name: Check hash, negative control, witnesses and safety
         run: python3 model/check.py
+  process-integration:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+      - name: Configure Linux Release
+        run: cmake -S . -B build -DCMAKE_BUILD_TYPE=Release -DCMAKE_CXX_COMPILER=g++
+      - name: Build
+        run: cmake --build build --parallel 2
+      - name: Verify process integration
+        run: ctest --test-dir build --no-tests=error -V -L integration
+      - name: Verify remaining Release checks
+        run: ctest --test-dir build --no-tests=error --output-on-failure -LE integration

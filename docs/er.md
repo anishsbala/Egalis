@@ -201,3 +201,25 @@ codec control failed before implementation. Both Windows builds passed
 and memory amplification, now documented. Enforce deployment resource
 limits for process tests. Require affirmative evidence that all four
 Linux WAL tests executed before moving to real networking.
+
+[Push CI](https://github.com/anishsbala/Egalis/actions/runs/52615783292)
+at e035932 passed 165/165 on all four builds. Each executed IdentityLockAndDamage,
+SyncErrorsStopWithoutEffects, CrashBoundaries and ApplicationCrashTurnoverCatchupAndRetry.
+[PR CI](https://github.com/anishsbala/Egalis/actions/runs/52615791884) passed
+at the same revision. Scope is process exit and injected failures on a healthy filesystem.
+
+## ER-05 brief
+
+Use the same Core, Wal, Application and bounded codec for trusted Linux
+loopback traffic. Implement typed versioned messages and explicit framing,
+bounded nonblocking I/O and timers, reconnect and shutdown, client retry
+and unknown outcomes. Limit resources including cached results on replay.
+No public service. Provide CLI and repeatable 3/5-node examples. In Linux CI
+isolate processes and directories, verify malformed frames, leader kill,
+minority stall, majority recovery, catchup and durable retry with actual
+history records checked by the ER-03 oracle. Keep all prior gates.
+
+Resumed at e035932 after an agent usage interruption. The local and draft
+heads agreed and issue #5 was checked through ER-04. Added a separate Linux
+Release job for process integration with a required CTest label and the
+remaining Release tests. The Debug matrix still runs the complete suite.

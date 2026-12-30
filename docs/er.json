@@ -10,13 +10,13 @@
     "ER-01": "verified within bounds",
     "ER-02": "verified",
     "ER-03": "verified within bounds",
-    "ER-04": "Linux verification pending",
-    "ER-05": "pending",
+    "ER-04": "verified under ADR 0003",
+    "ER-05": "Linux verification pending",
     "ER-06": "pending",
     "ER-07": "pending",
     "ER-08": "pending"
   },
-  "role": "Root writer, native protocol and verification advisers, fresh reviewer per gate",
+  "role": "Root orchestrator, native read-only protocol and verification specialists, scoped single writers, fresh review per gate",
   "decisions": "docs/adr/0002-raft.md",
   "baseline": {
     "ci": "https://github.com/anishsbala/Egalis/actions/runs/52606787634",
@@ -105,10 +105,17 @@
       52608316034
     ]
   },
-  "coverage": "Legacy, bounded model, direct Raft, histories, deterministic simulation",
-  "failures": [],
-  "next": "Verify Linux RaftWal jobs before ER-05",
-  "head": "172f9b5691688b39a01a8b780e93cf269afc9c72",
+  "coverage": "Legacy, bounded model, direct Raft, histories, deterministic simulation, recovery and Linux WAL",
+  "failures": [
+    "model.trace",
+    "core.mutation",
+    "client.red",
+    "simulation.fixture",
+    "snapshot.red",
+    "wal.red"
+  ],
+  "next": "Verify ER-05 Linux integration, Debug matrix and Release before ER-06",
+  "head": "e035932cdb93209be66eac108bcb2ecb0a5fd665",
   "review": "ER-00 native audit: specification and quality pass after one documentation repair (exact Windows commands and clean initial status).",
   "core": {
     "base": "6886cf578b8cc9a24b3d558b61b06a96bdc0a5fe",
@@ -160,7 +167,61 @@
     "base": "172f9b5691688b39a01a8b780e93cf269afc9c72",
     "implementer": "native wal",
     "review": "native wal_review passed pre-CI after checking ADR caveats",
-    "local": "ER-00 commands exit 0 Debug 161/161 5.93s Release 161/161 4.58s, Linux-only tests pending",
-    "red": "build/wal-red.log SHA256 76C968A561E9FCFDDA503EAFC57EF3102FE0B7EFC1337DCA994FA3899AED5FDC"
+    "local": "ER-00 commands exit 0 Debug 161/161 5.93s Release 161/161 4.58s",
+    "red": "build/wal-red.log SHA256 76C968A561E9FCFDDA503EAFC57EF3102FE0B7EFC1337DCA994FA3899AED5FDC",
+    "ci": [
+      52615783292,
+      52615791884
+    ],
+    "linux": "165/165 all four configurations, 4 named WAL tests per build including 18 crash boundaries each reopened twice, 6 sync errors, turnover and retry"
+  },
+  "checkpoints": [
+    {
+      "task": "ER-00",
+      "head": "316cabe643b9cf535429a3a2030ea51eddf2841d",
+      "ciUpdated": "2026-12-29T20:30:28Z",
+      "ci": "https://github.com/anishsbala/Egalis/actions/runs/52607377339"
+    },
+    {
+      "task": "ER-01",
+      "head": "6886cf578b8cc9a24b3d558b61b06a96bdc0a5fe",
+      "ciUpdated": "2026-12-29T20:35:47Z",
+      "ci": "https://github.com/anishsbala/Egalis/actions/runs/52608324420"
+    },
+    {
+      "task": "ER-02",
+      "head": "b240f4cba76dd632567ea20e38895d76624cd555",
+      "ciUpdated": "2026-12-29T20:45:44Z",
+      "ci": "https://github.com/anishsbala/Egalis/actions/runs/52610033316"
+    },
+    {
+      "task": "ER-03",
+      "head": "6a45adfe4ef0bacd93701d62906641934638544f",
+      "ciUpdated": "2026-12-29T21:00:39Z",
+      "ci": "https://github.com/anishsbala/Egalis/actions/runs/52612546372"
+    },
+    {
+      "task": "ER-04",
+      "head": "e035932cdb93209be66eac108bcb2ecb0a5fd665",
+      "ciUpdated": "2026-12-29T21:19:37Z",
+      "ci": "https://github.com/anishsbala/Egalis/actions/runs/52615791884"
+    }
+  ],
+  "interruptions": [
+    {
+      "phase": "ER-05",
+      "cause": "usage limit before transport edits",
+      "resumeObservedUtc": "2026-12-30T01:54:49Z",
+      "base": "e035932cdb93209be66eac108bcb2ecb0a5fd665"
+    }
+  ],
+  "startUtc": "2026-12-29T20:24:06Z",
+  "transport": {
+    "base": "e035932cdb93209be66eac108bcb2ecb0a5fd665",
+    "implementer": "native transport",
+    "review": "native transport_review passed pre-CI. Corrected response tag and separate CLI absent form.",
+    "local": "ER-00 commands exit 0 Debug 165/165 4.58s Release 165/165 4.56s including 4 wire cases",
+    "red": "build/er05-red.log SHA256 1869A8A8143F95015FFB8B1A541166AED6B7E21497C74B74350335CFD51E8556 missing wire interface; negative controls reject malformed frames",
+    "limits": "trusted loopback only, 512 absolute log positions, 128-byte keys and values"
   }
 }
