@@ -89,6 +89,18 @@
         52759469013
       ],
       "result": "Linux 199 x4 Debug and Release 2+197 exit 0. Two C++ tag and one Python join suite. TLC, ER07 analysis and TSan passed."
+    },
+    {
+      "id": "ER-10A.8",
+      "review": "v2_probe_review found expiry race and missing late readiness. Shared actual expiry decision and explicitly classified late service, re-review passed.",
+      "evidence": "Missing readiness module failed. 4 Python controls pass. Portable 183/183 both builds. Passive Linux fixture pending. Exact mask only, mixed flags unresolved. Onset bounds assume continuity. Summed overlaps count each wait once.",
+      "sha": "4719b422e679605ad40f0cbefa68187f33912334",
+      "uniquePending": 8,
+      "ciPassed": [
+        52760509546,
+        52760519218
+      ],
+      "result": "Linux 201 x4 Debug and Release 2+199 exit 0. Passive pipe + Python readiness suite. TLC, ER07 analysis and TSan passed."
     }
   ],
   "baseline": {
@@ -104,10 +116,14 @@
     ],
     "review": "launch_review confirmed merge, digest, Debug and inventory. Resolved discovery, Release and limits before commit."
   },
-  "next": "Verify observer CI then bind buffers and export traces for ER-10A.9",
+  "next": "Check smoke logs and individual worker assignment then ER-10A.9b",
   "current": {
-    "id": "ER-10A.8",
-    "review": "v2_probe_review found expiry race and missing late readiness. Shared actual expiry decision and explicitly classified late service, re-review passed.",
-    "evidence": "Missing readiness module failed. 4 Python controls pass. Portable 183/183 both builds. Passive Linux fixture pending. Exact mask only, mixed flags unresolved. Onset bounds assume continuity. Summed overlaps count each wait once."
-  }
+    "id": "ER-10A.9a",
+    "review": "v2_capture_review resolved CPU duplication, failed output and allocation hazard. Smoke validates W and individual worker event counts.",
+    "evidence": "Missing header control. 185/185 Debug and Release portable exit 0. Linux smoke and TSan pending. Host process CPU covers entire capture, client CPU covers measured release to completion once."
+  },
+  "estimate": [
+    64,
+    65
+  ]
 }

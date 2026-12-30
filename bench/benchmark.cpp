@@ -1,4 +1,10 @@
 #include "profile.hpp"
+#ifdef EGALIS_ER10
+#include "capture.hpp"
+#include <cstdlib>
+#include <memory>
+#include <unistd.h>
+#endif
 #include "egalis/raft/loopback.hpp"
 #include <cerrno>
 #include <fstream>
@@ -25,10 +31,23 @@ struct Phase {
 std::map<std::uint64_t, Phase> phases;
 
 void host(unsigned n, unsigned base, unsigned groups, unsigned node, std::string path) {
+#ifdef EGALIS_ER10
+  er10::Capture trace(131072);
+  er10::Binding active(trace.buffer);
+#endif
   if (groups == 1)
     loopback::serve(loopback::Cluster{Group{1}, n, base}, Node{node}, path, Open::create);
   else
     loopback::serve(loopback::Split{n, base}, Node{node}, path, Open::create);
+#ifdef EGALIS_ER10
+  trace.stop();
+  std::ofstream events(path + ".events.tmp");
+  events << "P " << getpid() << '\n';
+  trace.write(events, node, 0);
+  events.close();
+  if (!events) throw std::runtime_error("host trace write failed");
+  std::filesystem::rename(path + ".events.tmp", path + ".events");
+#endif
   std::ofstream out(path + ".profile");
   out << sync_count << ' ' << us(sync_time) << ' ' << us(core_time) << '\n';
   for (auto& [seq, p] : phases) {
@@ -57,6 +76,14 @@ void client(unsigned n, unsigned base, unsigned groups, unsigned workers,
   }
   if (workers < 1 || workers > 4 || work.size() <= warmup || work.size() > 200)
     throw std::invalid_argument("invalid load");
+#ifdef EGALIS_ER10
+  const char* destination = std::getenv("EGALIS_TRACE_CLIENT");
+  if (!destination) throw std::invalid_argument("missing client trace destination");
+  std::vector<std::unique_ptr<er10::Capture>> traces;
+  for (unsigned i = 0; i <= workers; ++i)
+    traces.push_back(std::make_unique<er10::Capture>(32768));
+  er10::Binding active(traces[0]->buffer);
+#endif
   struct Sample { bool ok; long long latency; };
   std::vector<Sample> samples(work.size());
   auto invoke = [&](std::size_t i) {
@@ -65,23 +92,53 @@ void client(unsigned n, unsigned base, unsigned groups, unsigned workers,
                              : loopback::call(split, work[i], 3s);
     samples[i] = {reply && reply->result.has_value(), us(Clock::now()-start)};
   };
+#ifdef EGALIS_ER10
+  const auto warm_start = er10::now();
+#endif
   for (unsigned i = 0; i < warmup; ++i) {
     invoke(i);
     if (!samples[i].ok) throw std::runtime_error("warmup failed");
   }
+#ifdef EGALIS_ER10
+  const auto warm_end = er10::now();
+#endif
   std::vector<std::future<void>> tasks;
+#ifdef EGALIS_ER10
+  tasks.reserve(workers);
+#endif
   std::promise<void> gate;
   auto ready = gate.get_future().share();
   for (unsigned w = 0; w < workers; ++w) {
     tasks.push_back(std::async(std::launch::async, [&, w, ready] {
+#ifdef EGALIS_ER10
+      er10::Binding own(traces[w+1]->buffer);
+#endif
       ready.wait();
       for (auto i = warmup+w; i < work.size(); i += workers) invoke(i);
     }));
   }
+#ifdef EGALIS_ER10
+  const auto cpu_begin = er10::process_cpu();
+#endif
   auto begin = Clock::now();
   gate.set_value();
   for (auto& task : tasks) task.get();
+#ifdef EGALIS_ER10
+  const auto finish = Clock::now();
+  const auto cpu_end = er10::process_cpu();
+  for (auto& trace : traces) trace->stop();
+  const auto temporary = std::string(destination) + ".tmp";
+  std::ofstream events(temporary);
+  events << "P " << getpid() << '\n' << "W " << warm_start << ' ' << warm_end
+         << ' ' << er10::stamp(begin) << ' ' << er10::stamp(finish) << ' ' << cpu_end-cpu_begin << '\n';
+  for (unsigned i=0; i<traces.size(); ++i) traces[i]->write(events, 0, i);
+  events.close();
+  if (!events) throw std::runtime_error("client trace write failed");
+  std::filesystem::rename(temporary, destination);
+  std::cout << us(finish-begin) << '\n';
+#else
   std::cout << us(Clock::now()-begin) << '\n';
+#endif
   for (auto i = warmup; i < work.size(); ++i)
     std::cout << samples[i].ok << ' ' << samples[i].latency << '\n';
 }

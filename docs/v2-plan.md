@@ -24,7 +24,8 @@ or add scope to close this gap.
 | ER-10A.6 | previous row | loopback.cpp, bench/ | Profile transition, application and load | Separate nested time, retry and drops | Compaction, restore and connection tests |
 | ER-10A.7 | previous row | bench/, loopback.cpp | Correlate decisive quorum requests | No double-counted followers | Out-of-order, missing, retransmit joins |
 | ER-10A.8 | previous row | bench/, loopback.cpp | Observe opposite readiness in B+ | No dispatch or stale descriptor attribution | Generation reuse, simultaneous readiness, censoring |
-| ER-10A.9 | previous row | bench/*.py | Clip phases and reconcile exclusive time | Reject missing or nested charges | Synthetic traces, byte and duration reconciliation |
+| ER-10A.9a | previous row | bench/capture.hpp, benchmark.cpp, tests/unit | Bind worker-local buffers and export after completion | No racing writers, no partial traces accepted | Worker isolation, loss, output failure and TSan |
+| ER-10A.9b | previous row | bench/*.py | Clip phases and reconcile exclusive time | Reject missing or nested charges | Synthetic traces, byte and duration reconciliation |
 | ER-10A.10 | previous row | bench/, CI | Counterbalance A/B/B+ and load diagnostics | Same workload and machine per comparison | 24 cells each, idle, asymmetric, saturated |
 | ER-10A.11 | previous row | bench/, docs/ | Rank causes and quantify observer distortion | No causal share from aggregates | Paired distributions, tails, uncertainty |
 | ER-10B.1 | 10A | loopback.cpp, tests/unit | Calculate earliest absolute deadline | Bound shutdown and recompute after interruption | Rounding, expiry and slow service |

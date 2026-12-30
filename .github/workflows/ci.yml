@@ -67,6 +67,10 @@ jobs:
           if test -f /sys/fs/cgroup/cpu.max; then echo "ER07_ENV cpu_max=$(cat /sys/fs/cgroup/cpu.max)"; fi
           if test -f /sys/fs/cgroup/memory.max; then echo "ER07_ENV memory_max=$(cat /sys/fs/cgroup/memory.max)"; fi
           timeout -k 5s 330s python3 bench/er07.py build/er07_benchmark
+      - name: Exercise bounded profile capture
+        run: |
+          python3 -B bench/smoke_capture.py build/er10_profile 19500
+          python3 -B bench/smoke_capture.py build/er10_plus 19600
       - name: Check threaded benchmark client with TSan where supported
         timeout-minutes: 4
         env:
@@ -81,7 +85,7 @@ jobs:
             exit 0
           fi
           cmake -S . -B build-tsan -DBUILD_TESTING=OFF -DCMAKE_CXX_COMPILER=clang++ -DCMAKE_BUILD_TYPE=Debug -DCMAKE_CXX_FLAGS="-fsanitize=thread -fno-omit-frame-pointer"
-          cmake --build build-tsan --target er07_benchmark --parallel 2
+          cmake --build build-tsan --target er07_benchmark er10_plus --parallel 2
           PYTHONPATH=bench python3 - <<'PY'
           import er07, tempfile
           from pathlib import Path
@@ -91,3 +95,4 @@ jobs:
                   raise SystemExit("incomplete TSan run")
               print("TSan four-worker trial completed")
           PY
+          python3 -B bench/smoke_capture.py build-tsan/er10_plus 19700

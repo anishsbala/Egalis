@@ -137,7 +137,7 @@ if(BUILD_TESTING)
   gtest_discover_tests(egalis_raft_sim_tests)
   gtest_discover_tests(egalis_build_contract)
   add_executable(er10_observation_tests tests/unit/observe_test.cpp tests/unit/timing_test.cpp
-    tests/unit/storage_interval_test.cpp tests/unit/transition_timing_test.cpp tests/unit/correlation_test.cpp)
+    tests/unit/storage_interval_test.cpp tests/unit/transition_timing_test.cpp tests/unit/correlation_test.cpp tests/unit/capture_test.cpp)
   target_include_directories(er10_observation_tests PRIVATE bench include)
   target_link_libraries(er10_observation_tests PRIVATE egalis_build_options GTest::gtest_main)
   if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
