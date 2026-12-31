@@ -72,7 +72,7 @@ TEST(SessionReplication, LostReplyReelectionAndRecoveryPreserveFences) {
   first.elect(second);
   const Operation original{1, kv::Put{"k", "old"}};
   for (SessionAction action : std::vector<SessionAction>{
-           Open{}, original, Operation{2, kv::Put{"k", "new"}}, Ack{2}}) {
+           OpenSession{}, original, Operation{2, kv::Put{"k", "new"}}, Ack{2}}) {
     auto sent = first.propose(action);
     EXPECT_TRUE(sent.apply.empty());
     ASSERT_EQ(first.round(second, sent).apply.size(), 1u);
@@ -96,7 +96,7 @@ TEST(SessionReplication, LostReplyReelectionAndRecoveryPreserveFences) {
 TEST(SessionReplication, RetainReferenceCeilingUntilReclamationIsSafe) {
   auto image = initial();
   image.term = Term{1};
-  image.log.resize(512, Entry{Term{1}, session_entry({1, 1, Open{}})});
+  image.log.resize(512, Entry{Term{1}, session_entry({1, 1, OpenSession{}})});
   Member leader(a, image), follower(b, image);
   leader.elect(follower);
   EXPECT_TRUE(leader.propose(Operation{1, kv::Get{"k"}}).send.empty());
@@ -115,9 +115,9 @@ TEST(SessionReplication, RetiredGenerationCannotAffectSuccessorOnReplay) {
   auto submit = [&](SessionAction action, unsigned generation) {
     return leader.round(follower, leader.propose(action, generation)).apply.size();
   };
-  ASSERT_EQ(submit(Open{}, 1), 1u);
+  ASSERT_EQ(submit(OpenSession{}, 1), 1u);
   ASSERT_EQ(submit(Expire{}, 1), 1u);
-  ASSERT_EQ(submit(Open{}, 2), 1u);
+  ASSERT_EQ(submit(OpenSession{}, 2), 1u);
   ASSERT_EQ(submit(Operation{1, kv::Put{"k", "new"}}, 2), 1u);
   ASSERT_EQ(submit(Operation{2, kv::Put{"k", "late"}}, 1), 1u);
   Member restarted(a, leader.disk);
@@ -129,7 +129,7 @@ TEST(SessionReplication, RetiredGenerationCannotAffectSuccessorOnReplay) {
 TEST(SessionReplication, FailedCommitCannotReleaseApplication) {
   Member leader(a), follower(b);
   leader.elect(follower);
-  auto open = leader.propose(Open{});
+  auto open = leader.propose(OpenSession{});
   leader.available = false;
   auto out = leader.round(follower, open);
   EXPECT_TRUE(leader.core.stopped());
@@ -150,7 +150,7 @@ TEST(SessionReplication, RejectMixedProfilesAndLegacySerialization) {
   leader.step(Envelope{group, b, a, term.next(), Vote{Term{0}, Index{0}}});
   EXPECT_EQ(leader.core.role(), Role::leader);
   EXPECT_EQ(leader.disk.term, term);
-  auto sent = leader.propose(Open{});
+  auto sent = leader.propose(OpenSession{});
   auto rpc = to(sent, b);
   EXPECT_THROW(wire::encode(Envelope{group, a, b, term, Vote{Term{0}, Index{0}},
                                      Profile::sessions}), std::invalid_argument);

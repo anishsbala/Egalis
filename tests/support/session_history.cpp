@@ -38,7 +38,7 @@ SessionOutcome SessionHistory::State::apply(const SessionAttempt& a) {
   if (generation < client.generation || (!client.active && generation == client.generation))
     return {S::uncertain};
   if (generation > client.generation) {
-    if (client.active || generation - client.generation != 1 || !std::holds_alternative<Open>(action))
+    if (client.active || generation - client.generation != 1 || !std::holds_alternative<OpenSession>(action))
       return {S::invalid};
     client = Client{generation, 0, true, {}};
     return {S::ok};

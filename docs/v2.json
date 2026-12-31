@@ -314,6 +314,18 @@
         52882031300
       ],
       "result": "Both passed. Linux 243 x4, Release 3+240, TSan completed, TLC exhausted."
+    },
+    {
+      "id": "ER-09A.4r",
+      "review": "catchup_review traced a possible lost notification after leader change and confirmed stronger all-member and WAL obligations. Original timeout did not identify group. Added diagnostics. Public header collision requires 09A.5. Inventory 71-72, projected gap 181-182.",
+      "evidence": "Heartbeat-only control failed at index 0 vs 1. Fresh logged read brought all members to 2. Portable 213 x2. Linux process verification pending.",
+      "sha": "ce2049e1f32562eec43a40df991762353436d1a4",
+      "uniquePending": 27,
+      "ciPassed": [
+        52882652426,
+        52882657297
+      ],
+      "result": "Both passed, Linux 244 x4, Release 3+241, 14-attempt split histories including fallback, TSan completed and pinned TLC exhausted."
     }
   ],
   "baseline": {
@@ -329,14 +341,14 @@
     ],
     "review": "launch_review confirmed merge, digest, Debug and inventory. Resolved discovery, Release and limits before commit."
   },
-  "next": "Check exact Linux jobs and separate session-open type from WAL mode.",
+  "next": "Verify Linux matrix then ER-09B.1 publication ordering and crash cuts.",
   "estimate": [
     71,
     72
   ],
   "current": {
-    "id": "ER-09A.4r",
-    "review": "catchup_review traced a possible lost notification after leader change and confirmed stronger all-member and WAL obligations. Original timeout did not identify group. Added diagnostics. Public header collision requires 09A.5. Inventory 71-72, projected gap 181-182.",
-    "evidence": "Heartbeat-only control failed at index 0 vs 1. Fresh logged read brought all members to 2. Portable 213 x2. Linux process verification pending."
+    "id": "ER-09A.5",
+    "review": "type_review approved joint-header inclusion and unchanged tag order. Session callers use OpenSession. WAL Open remains unchanged.",
+    "evidence": "Two-header syntax control failed on enum vs class, then compiled both orders. 213 portable Debug and Release."
   }
 }

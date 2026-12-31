@@ -40,7 +40,7 @@ Request session_entry(const SessionRequest& r) {
 namespace {
 std::optional<SessionRequest> unpack(const Request& r) {
   if (!r.session) return {};
-  SessionRequest result{r.client, r.session->generation, Open{}};
+  SessionRequest result{r.client, r.session->generation, OpenSession{}};
   if (r.session->kind == SessionKind::operation) {
     result.action = Operation{r.sequence, r.command};
   } else {
@@ -88,7 +88,7 @@ SessionOutcome SessionApplication::apply(const SessionRequest& r) {
   auto& slot = slots_[r.slot - 1];
   if (r.generation < slot.generation || (r.generation == slot.generation && !slot.active))
     return {S::uncertain};
-  if (std::holds_alternative<Open>(r.action)) {
+  if (std::holds_alternative<OpenSession>(r.action)) {
     if (slot.active) return {r.generation == slot.generation ? S::ok : S::invalid};
     if (r.generation - 1 != slot.generation) return {S::invalid};
     slot.generation = r.generation;

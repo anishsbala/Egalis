@@ -15,7 +15,7 @@ int main() {
   Group g{1};
   Node n{1};
   SessionApplication app(g, n);
-  app.consume(g, n, Index{1}, {1, 1, Open{}});
+  app.consume(g, n, Index{1}, {1, 1, OpenSession{}});
   app.consume(g, n, Index{2}, {1, 1, Operation{1, egalis::kv::Put{"k", std::string(4096, 'x')}}});
   SessionRequest read{1, 1, Operation{2, egalis::kv::Get{"k"}}};
   armed = true;

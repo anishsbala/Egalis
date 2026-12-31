@@ -9,7 +9,7 @@ SessionAttempt done(unsigned t, SessionAction action, SessionOutcome reply = {S:
                     unsigned generation = 1, unsigned slot = 1) {
   return {group, {slot, generation, action}, t, t + 1, Outcome::completed, reply};
 }
-const auto open = done(1, Open{});
+const auto open = done(1, OpenSession{});
 const Operation put{1, kv::Put{"k", "v"}}, update{2, kv::Put{"k", "x"}};
 const SessionOutcome written{S::ok, kv::PutResult{}};
 SessionAttempt read(unsigned t, unsigned q, std::optional<std::string> result) {
@@ -49,7 +49,7 @@ TEST(SessionHistory, ReclaimOnlyCompletedPrefixAndKeepRetirementFence) {
   EXPECT_EQ(check_sessions({open, second, done(5, Ack{2}, {S::gap})}), Verdict::valid);
   std::vector<SessionAttempt> calls{open, second, done(5, put, written), done(7, Ack{2}),
                                     done(9, put, {S::uncertain}), done(11, Expire{}),
-                                    done(13, Open{}, {S::ok}, 2), done(15, update, {S::uncertain})};
+                                    done(13, OpenSession{}, {S::ok}, 2), done(15, update, {S::uncertain})};
   EXPECT_EQ(check_sessions(calls), Verdict::valid);
   calls.back().reply = written;
   EXPECT_EQ(check_sessions(calls), Verdict::invalid);
@@ -79,7 +79,7 @@ TEST(SessionHistory, AForcedTimeoutCannotDisappearAcrossACut) {
 TEST(SessionHistory, EquivalentRetriesDoNotExhaustDistinctStateLimit) {
   std::vector<SessionAttempt> calls;
   for (unsigned i = 1; i <= 6; ++i) {
-    auto retry = done(i, Open{});
+    auto retry = done(i, OpenSession{});
     retry.ended = i + 6;
     calls.push_back(retry);
   }

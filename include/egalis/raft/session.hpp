@@ -3,7 +3,7 @@
 #include <array>
 
 namespace egalis::raft {
-struct Open { bool operator==(const Open&) const = default; };
+struct OpenSession { bool operator==(const OpenSession&) const = default; };
 struct Expire { bool operator==(const Expire&) const = default; };
 struct Ack {
   std::uint64_t through;
@@ -14,7 +14,7 @@ struct Operation {
   kv::Command command;
   bool operator==(const Operation&) const = default;
 };
-using SessionAction = std::variant<Open, Expire, Ack, Operation>;
+using SessionAction = std::variant<OpenSession, Expire, Ack, Operation>;
 struct SessionRequest {
   std::uint64_t slot, generation;
   SessionAction action;

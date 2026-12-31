@@ -1,3 +1,4 @@
+#include "egalis/raft/wal.hpp"
 #include "egalis/raft/session_wire.hpp"
 #include <gtest/gtest.h>
 
@@ -7,14 +8,14 @@ constexpr Group group{2};
 constexpr Node a{1}, b{2}, c{3};
 const codec::Identity id{group, a, {a, b, c}, Layout::split};
 const Request write = session_entry({1, 1, Operation{1, kv::Put{"z", "old"}}});
-const Request open = session_entry({1, 1, Open{}});
+const Request open = session_entry({1, 1, OpenSession{}});
 Persistent image() {
   Persistent p;
   p.profile = Profile::sessions;
   p.term = Term{2};
   p.vote = b;
   p.log = {{Term{1}, open}, {Term{1}, write}, {Term{1}, session_entry({1, 1, Ack{1}})},
-           {Term{2}, session_entry({1, 1, Expire{}})}, {Term{2}, session_entry({1, 2, Open{}})},
+           {Term{2}, session_entry({1, 1, Expire{}})}, {Term{2}, session_entry({1, 2, OpenSession{}})},
            {Term{2}, session_entry({1, 2, Operation{1, kv::Put{"z", "new"}}})},
            {Term{2}, write}};
   p.commit = Index{7};
@@ -99,7 +100,7 @@ TEST(SessionWire, DistinguishControlsResultsAndUncertainWrites) {
   invalid.at(invalid.size() - 9) = 99;  // Unknown kind, valid frame length.
   EXPECT_THROW(decode_session(invalid, id), std::invalid_argument);
   invalid = frame;
-  invalid.back() = 1;  // Open has no sequence.
+  invalid.back() = 1;  // OpenSession has no sequence.
   EXPECT_THROW(decode_session(invalid, id), std::invalid_argument);
   EXPECT_THROW(wire::decode(frame, id), std::invalid_argument);
   EXPECT_THROW(decode_session(wire::encode(wire::Status{group, a}, id), id), std::invalid_argument);
