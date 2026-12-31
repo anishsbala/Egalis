@@ -278,6 +278,18 @@
         52879514563
       ],
       "result": "Both green, 225 Linux x4 and 3+222 Release. TSan four-worker trial completed. TLC 104/590/189330/210 exhausted."
+    },
+    {
+      "id": "ER-09A.2b",
+      "review": "session_replication identified profile check masking and missing generation rollover. Strengthened isolated codec and vote controls and expiry replay. Recheck clear, documented stalled prior-term suffix at ceiling for ER-09D.",
+      "evidence": "Boundary regression failed on 513, fixed proposal, append and reconstruction. Five replication regressions pass. Portable 199 Debug and Release. In-memory callback replay only.",
+      "sha": "af34b132068447e11850155b6dc9b127ffb0ac01",
+      "uniquePending": 24,
+      "ciPassed": [
+        52880199834,
+        52880205900
+      ],
+      "result": "Linux 230 x4, Release 3+227, TSan four-worker trial completed, pinned TLC 104/590/189330/210 exhausted."
     }
   ],
   "baseline": {
@@ -293,14 +305,14 @@
     ],
     "review": "launch_review confirmed merge, digest, Debug and inventory. Resolved discovery, Release and limits before commit."
   },
-  "next": "Verify CI, then ER-09A.3 versioned images and frames including uncertainty.",
+  "next": "Verify both workflows then ER-09A.4 independent history oracle and checkpoint carry.",
   "estimate": [
     69,
     70
   ],
   "current": {
-    "id": "ER-09A.2b",
-    "review": "session_replication identified profile check masking and missing generation rollover. Strengthened isolated codec and vote controls and expiry replay. Recheck clear, documented stalled prior-term suffix at ceiling for ER-09D.",
-    "evidence": "Boundary regression failed on 513, fixed proposal, append and reconstruction. Five replication regressions pass. Portable 199 Debug and Release. In-memory callback replay only."
+    "id": "ER-09A.3",
+    "review": "codec_session identified malformed payload coverage and impossible early window response. Reproduced failure, guarded encode/decode, added invalid tags, sequence, direct field checks and maximum CAS append.",
+    "evidence": "Portable Debug and Release 204 each. Checksummed full log replay only. Disk and transport activation pending."
   }
 }

@@ -54,8 +54,8 @@ from a partial retry cache. Reject invalid images and missing fences.
 | --- | --- | --- | --- |
 | Reference single | 1 | 1 | Existing matching identity only |
 | Reference split | 2 | 2 | Existing matching identity only |
-| Planned sessions single | 3 reserved | 3 reserved | Fresh, homogeneous |
-| Planned sessions split | 4 reserved | 4 reserved | Fresh, homogeneous |
+| Session codecs single | 3 | 3 | Fresh, homogeneous |
+| Session codecs split | 4 | 4 | Fresh, homogeneous |
 
 Version numbers above refer to the final tag byte. Segmented storage
 requires its own manifest discriminator. Reject a mismatch before use.
@@ -99,3 +99,16 @@ ER-09D must reserve protocol space and demonstrate rollover before service
 activation. The reference encoders reject this profile, including empty
 images and votes. Recovery tests here replay persisted callback images in
 memory and make no filesystem durability claim.
+
+## ER-09A.3 format scope
+
+The new codecs are independently callable. No server activation or file
+conversion occurs. Both headers bind layout, group, member and ordered
+voter list. Frames name the destination member for requests and RPCs, the
+source member for responses. Controls use the group in that header, with
+no placeholder KV field on the wire. TCP bodies have an 8 MiB ceiling
+to fit the current 512-entry prefix even with three 4096-byte fields per
+CAS. Check the field length before allocating each string. Images retain
+the full log and a length and CRC trailer. A checksum detects accidental
+damage and supplies no authentication. The future segmented manifest
+must additionally bind cluster identity and storage incarnation.

@@ -112,7 +112,7 @@ if(BUILD_TESTING)
     tests/unit/raft_recovery_test.cpp tests/unit/raft_codec_test.cpp tests/unit/raft_wire_test.cpp)
   target_link_libraries(egalis_client_tests PRIVATE egalis_raft egalis_history GTest::gtest_main)
   target_sources(egalis_client_tests PRIVATE tests/unit/deadline_test.cpp tests/unit/session_test.cpp
-    tests/unit/session_replication_test.cpp)
+    tests/unit/session_replication_test.cpp tests/unit/session_codec_test.cpp)
   target_include_directories(egalis_client_tests PRIVATE src/raft)
   gtest_discover_tests(egalis_client_tests)
   # Keep replacement allocation functions out of the other test processes.

@@ -32,7 +32,7 @@ class Writer {
 
 class Reader {
  public:
-  explicit Reader(std::string_view bytes);
+  explicit Reader(std::string_view bytes, std::size_t field_limit = max_bytes);
   std::uint64_t number();
   bool boolean();
   std::string string();
@@ -44,6 +44,7 @@ class Reader {
  private:
   std::optional<std::string> optional();
   std::string_view data_;
+  std::size_t field_limit_;
 };
 
 struct Identity {
