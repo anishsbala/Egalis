@@ -350,6 +350,18 @@
         52883722487
       ],
       "result": "Linux 244 x4, Release 3+241, TSan completed. TLC exhausted all five clean searches including Publication 131."
+    },
+    {
+      "id": "ER-09B.2",
+      "review": "delta_review found later same-term overlap and impossible cursor minima. Reproduced three failures and fixed both paths. Recheck clear. Isolated sequence exhaustion control from segment minimum.",
+      "evidence": "Independent CRC and byte fixtures, exact-fit and overflow rotation, replacement and corruption controls. Post-quota reconciliation of final 219 tests per portable Debug and Release XML with zero failed or skipped.",
+      "sha": "51c672d21d441408b1a24bfb7bdc34525a4d671d",
+      "uniquePending": 30,
+      "ciPassed": [
+        52918734646,
+        52918739976
+      ],
+      "result": "Both green, Linux 250 x4, Release 3+247, TSan completed, five clean pinned models exhausted."
     }
   ],
   "baseline": {
@@ -365,14 +377,14 @@
     ],
     "review": "launch_review confirmed merge, digest, Debug and inventory. Resolved discovery, Release and limits before commit."
   },
-  "next": "Verify both Linux runs before checkpoint. ER-09B.3 synchronous segmented owner next.",
+  "next": "Verify both CI workflows then run ER-09B.4 process exits through publication and recovery.",
   "estimate": [
     71,
     72
   ],
   "current": {
-    "id": "ER-09B.2",
-    "review": "delta_review found later same-term overlap and impossible cursor minima. Reproduced three failures and fixed both paths. Recheck clear. Isolated sequence exhaustion control from segment minimum.",
-    "evidence": "Independent CRC and byte fixtures, exact-fit and overflow rotation, replacement and corruption controls. Post-quota reconciliation of final 219 tests per portable Debug and Release XML with zero failed or skipped."
+    "id": "ER-09B.3",
+    "review": "wal_owner identified ancestor redirect and missing stage ENOSPC controls. Reproduced redirect, used no-follow component walk and expanded both write halves. Recheck clear.",
+    "evidence": "Pinned gcc:14-bookworm digest 5e927c284bf5 Docker volume offline, 5 tests passed including rotation, damage, exclusive lock and 8 syscall failures. Portable Debug and Release 219 each."
   }
 }
