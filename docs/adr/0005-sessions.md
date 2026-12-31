@@ -87,3 +87,15 @@ The witness demonstrates reachability, with no fairness guarantee. Progress
 needs a stable quorum, successful persistence, retries, gap completion and
 acknowledgments. Concrete result equality, routing, crash cuts and resource
 limits still require implementation tests in ER-09A through D.
+
+## ER-09A.2b interim replication limits
+
+The in-memory sessions profile keeps the full prefix and rejects reference
+snapshots. It stops accepting entries at 512 even without a network adapter.
+At that ceiling a newly elected leader with an uncommitted prior-term suffix
+cannot append the current-term record needed to commit it. The ceiling test
+reproduces this stalled state. Preserve the suffix and report blocked progress.
+ER-09D must reserve protocol space and demonstrate rollover before service
+activation. The reference encoders reject this profile, including empty
+images and votes. Recovery tests here replay persisted callback images in
+memory and make no filesystem durability claim.

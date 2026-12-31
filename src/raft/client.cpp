@@ -65,7 +65,7 @@ std::vector<Reply> Application::consume(const std::vector<Apply>& batch) {
   auto next = applied_;
   for (const auto& effect : batch) {
     next = next.next();
-    if (effect.group != group_ || effect.to != self_ || effect.index != next)
+    if (effect.entry.request.session || effect.group != group_ || effect.to != self_ || effect.index != next)
       throw std::invalid_argument("misrouted or noncontiguous Raft application batch");
   }
 

@@ -266,6 +266,18 @@
         52878294175
       ],
       "result": "Both green. Linux 219 x4, Release 3+216, pinned TLC 104/590/189330/210 exhausted and TSan trial completed."
+    },
+    {
+      "id": "ER-09A.2",
+      "review": "session_apply_review found a weak hole oracle and partial state after exceptions. Added later cached sequence, fail-stop guard and copied reads. session_final approved standalone scope. Replication isolated as 2b. Inventory 69-70, projected gap 183-184.",
+      "evidence": "Allocation failure returned exit 3 before repair. Permanent fault test plus five lifecycle cases passed. Release discovery timed out once, direct listing and unchanged timeout retry succeeded. Final portable Debug and Release 194 each.",
+      "sha": "3651c710223ac5e2ca3a08f948251dfb31e0ecc2",
+      "uniquePending": 23,
+      "ciPassed": [
+        52879509486,
+        52879514563
+      ],
+      "result": "Both green, 225 Linux x4 and 3+222 Release. TSan four-worker trial completed. TLC 104/590/189330/210 exhausted."
     }
   ],
   "baseline": {
@@ -281,14 +293,14 @@
     ],
     "review": "launch_review confirmed merge, digest, Debug and inventory. Resolved discovery, Release and limits before commit."
   },
-  "next": "Verify both CI workflows, then ER-09A.2b profile and log integration.",
+  "next": "Verify CI, then ER-09A.3 versioned images and frames including uncertainty.",
   "estimate": [
     69,
     70
   ],
   "current": {
-    "id": "ER-09A.2",
-    "review": "session_apply_review found a weak hole oracle and partial state after exceptions. Added later cached sequence, fail-stop guard and copied reads. session_final approved standalone scope. Replication isolated as 2b. Inventory 69-70, projected gap 183-184.",
-    "evidence": "Allocation failure returned exit 3 before repair. Permanent fault test plus five lifecycle cases passed. Release discovery timed out once, direct listing and unchanged timeout retry succeeded. Final portable Debug and Release 194 each."
+    "id": "ER-09A.2b",
+    "review": "session_replication identified profile check masking and missing generation rollover. Strengthened isolated codec and vote controls and expiry replay. Recheck clear, documented stalled prior-term suffix at ceiling for ER-09D.",
+    "evidence": "Boundary regression failed on 513, fixed proposal, append and reconstruction. Five replication regressions pass. Portable 199 Debug and Release. In-memory callback replay only."
   }
 }

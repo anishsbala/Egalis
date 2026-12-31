@@ -11,7 +11,7 @@ void require(bool ok) {
 }
 
 void check(const Request& request) {
-  require(request.client && request.sequence);
+  require(!request.session && request.client && request.sequence);
   std::visit([](const auto& op) { require(op.key.size() <= 128); }, request.command);
   if (auto p = std::get_if<kv::Put>(&request.command)) require(p->value.size() <= 128);
   if (auto c = std::get_if<kv::CompareAndSwap>(&request.command))
@@ -93,6 +93,7 @@ Message message(codec::Reader& r, std::uint64_t tag, Term term) {
 }  // namespace
 
 void validate(const Persistent& p) {
+  require(p.profile == Profile::reference);
   check_snapshot(p.snapshot, p.term);
   require(p.log.size() <= capacity - p.snapshot.index.value());
   check_entries(p.log, p.snapshot.term, p.term);
@@ -110,6 +111,7 @@ namespace {
 void validate_route(const Frame& frame, const codec::Identity& id) {
   std::visit([&](const auto& f) { require(f.group == id.group); }, frame);
   if (auto rpc = std::get_if<Envelope>(&frame)) {
+    require(rpc->profile == Profile::reference);
     if (auto a = std::get_if<Append>(&rpc->body)) id.validate(a->entries);
     if (auto s = std::get_if<InstallSnapshot>(&rpc->body)) id.validate(s->snapshot);
   } else if (auto p = std::get_if<Propose>(&frame)) {

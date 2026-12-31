@@ -1,3 +1,4 @@
+#include "egalis/raft/session.hpp"
 #include "egalis/raft/client.hpp"
 
 #include <algorithm>
@@ -5,6 +6,9 @@
 
 namespace egalis::raft {
 namespace {
+// Until segmented recovery and transfer are verified, sessions must also
+// fit the reference lifetime limit, even when driven without a wire adapter.
+constexpr std::size_t session_capacity = 512;
 void increment(std::uint64_t& counter) {
   if (counter == std::numeric_limits<std::uint64_t>::max())
     throw std::overflow_error("Raft counter exhausted");
@@ -22,14 +26,18 @@ Core::Core(Group group, Node self, std::vector<Node> voters, Jitter jitter, Pers
       !jitter_ || !persist_)
     throw std::invalid_argument("invalid Raft configuration");
   const auto& s = state_.snapshot;
-  if ((state_.vote && (!state_.term.value() || !member(*state_.vote))) ||
+  if ((state_.profile != Profile::reference && state_.profile != Profile::sessions) ||
+      (state_.profile == Profile::sessions &&
+       (s.index.value() || state_.log.size() > session_capacity)) ||
+      (state_.vote && (!state_.term.value() || !member(*state_.vote))) ||
       !valid_snapshot(s) || s.term > state_.term ||
       state_.log.size() >= std::numeric_limits<std::uint64_t>::max() - s.index.value() ||
       state_.commit < s.index || state_.commit > tail())
     throw std::invalid_argument("invalid Raft image");
   auto previous = s.term;
   for (const auto& entry : state_.log) {
-    if (!entry.term.value() || entry.term < previous || entry.term > state_.term)
+    if (!matches_profile(state_.profile, entry.request) || !entry.term.value() ||
+        entry.term < previous || entry.term > state_.term)
       throw std::invalid_argument("invalid Raft suffix");
     previous = entry.term;
   }
@@ -85,7 +93,7 @@ void Core::arm() {
 }
 
 void Core::send(Node to, Message body) {
-  pending_.send.push_back({group_, self_, to, state_.term, std::move(body)});
+  pending_.send.push_back({group_, self_, to, state_.term, std::move(body), state_.profile});
 }
 
 void Core::handle(const Start&) {
@@ -93,6 +101,8 @@ void Core::handle(const Start&) {
 }
 
 void Core::handle(const Compact&) {
+  // Reference snapshots cannot represent evicted results or generation fences.
+  if (state_.profile == Profile::sessions) return;
   if (state_.commit == state_.snapshot.index) return;
   Application app(group_, self_);
   if (state_.snapshot.index.value()) app.restore(state_.snapshot);
@@ -126,6 +136,8 @@ void Core::handle(const Timer& timer) {
 
 void Core::handle(const Propose& proposal) {
   if (role_ != Role::leader) return;
+  if (state_.profile == Profile::sessions && state_.log.size() >= session_capacity) return;
+  if (!matches_profile(state_.profile, proposal.request)) return;
   (void)tail().next().next();  // Reserve a representable next index.
   state_.log.push_back({state_.term, proposal.request});
   dirty_ = true;
@@ -139,6 +151,12 @@ void Core::follow() {
 }
 
 void Core::handle(const Envelope& rpc) {
+  if (rpc.profile != state_.profile) return;
+  if (state_.profile == Profile::sessions && std::holds_alternative<InstallSnapshot>(rpc.body))
+    return;
+  if (auto append = std::get_if<Append>(&rpc.body))
+    for (const auto& entry : append->entries)
+      if (!matches_profile(state_.profile, entry.request)) return;
   if (rpc.from == self_ || !member(rpc.from) || !rpc.term.value()) return;
   if (rpc.term < state_.term) {
     if (std::holds_alternative<Vote>(rpc.body)) send(rpc.from, VoteReply{false});
@@ -221,6 +239,9 @@ void Core::receive(Node from, const InstallSnapshot& install) {
 }
 
 bool Core::merge(const Append& append) {
+  if (state_.profile == Profile::sessions &&
+      (append.prev.value() > session_capacity ||
+       append.entries.size() > session_capacity - append.prev.value())) return false;
   const auto base = state_.snapshot.index;
   if (append.prev > tail() || (append.prev == Index{0}) != (append.prev_term == Term{0}) ||
       append.entries.size() >= std::numeric_limits<std::uint64_t>::max() - append.prev.value() ||

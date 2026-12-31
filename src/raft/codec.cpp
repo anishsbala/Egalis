@@ -93,6 +93,7 @@ void Writer::entries(const std::vector<Entry>& log) {
   number(log.size());
   for (const auto& [term, request] : log) {
     number(term.value());
+    require(!request.session);
     number(request.client);
     number(request.sequence);
     command(request.command);
@@ -195,6 +196,7 @@ Snapshot Reader::snapshot() {
 
 std::string encode(const Identity& id, const Persistent& p) {
   Writer w;
+  require(p.profile == Profile::reference);
   id.validate(p.snapshot);
   id.validate(p.log);
   w.number(version + id.split());

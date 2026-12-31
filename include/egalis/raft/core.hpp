@@ -35,9 +35,18 @@ using Node = Number<struct NodeTag, true>;
 using Term = Number<struct TermTag>;
 using Index = Number<struct IndexTag>;
 
+enum class Profile { reference, sessions };
+enum class SessionKind { open, expire, ack, operation };
+struct SessionTag {
+  std::uint64_t generation;
+  SessionKind kind;
+  bool operator==(const SessionTag&) const = default;
+};
+
 struct Request {
   std::uint64_t client, sequence;
   kv::Command command;
+  std::optional<SessionTag> session{};
   bool operator==(const Request&) const = default;
 };
 struct Entry {
@@ -64,6 +73,7 @@ struct Persistent {
   std::vector<Entry> log;
   Index commit{0};
   Snapshot snapshot{};
+  Profile profile = Profile::reference;
   bool operator==(const Persistent&) const = default;
 };
 
@@ -79,7 +89,7 @@ struct Append {
 struct AppendReply { std::uint64_t probe; bool success; };
 struct InstallSnapshot { std::uint64_t probe; Snapshot snapshot; };
 using Message = std::variant<Vote, VoteReply, Append, AppendReply, InstallSnapshot>;
-struct Envelope { Group group; Node from, to; Term term; Message body; };
+struct Envelope { Group group; Node from, to; Term term; Message body; Profile profile = Profile::reference; };
 struct Start { Group group; Node to; };
 struct Timer {
   Group group;

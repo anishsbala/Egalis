@@ -21,6 +21,53 @@ bool valid_session_request(const SessionRequest& r) {
   return true;
 }
 
+Request session_entry(const SessionRequest& r) {
+  if (!valid_session_request(r)) throw std::invalid_argument("invalid session request");
+  Request request{r.slot, 0, kv::Get{""}, SessionTag{r.generation, SessionKind::open}};
+  if (auto op = std::get_if<Operation>(&r.action)) {
+    request.session->kind = SessionKind::operation;
+    request.command = op->command;
+    request.sequence = op->sequence;
+  } else if (auto ack = std::get_if<Ack>(&r.action)) {
+    request.session->kind = SessionKind::ack;
+    request.sequence = ack->through;
+  } else if (std::holds_alternative<Expire>(r.action)) {
+    request.session->kind = SessionKind::expire;
+  }
+  return request;
+}
+
+namespace {
+std::optional<SessionRequest> unpack(const Request& r) {
+  if (!r.session) return {};
+  SessionRequest result{r.client, r.session->generation, Open{}};
+  if (r.session->kind == SessionKind::operation) {
+    result.action = Operation{r.sequence, r.command};
+  } else {
+    // Controls use a canonical empty placeholder, never a routed KV read.
+    auto get = std::get_if<kv::Get>(&r.command);
+    if (!get || !get->key.empty()) return {};
+    if (r.session->kind == SessionKind::ack) result.action = Ack{r.sequence};
+    else if (r.sequence) return {};
+    else if (r.session->kind == SessionKind::expire) result.action = Expire{};
+    else if (r.session->kind != SessionKind::open) return {};
+  }
+  if (!valid_session_request(result)) return {};
+  return result;
+}
+}  // namespace
+
+bool matches_profile(Profile profile, const Request& r) {
+  if (profile == Profile::reference) return !r.session;
+  return profile == Profile::sessions && unpack(r).has_value();
+}
+
+SessionOutcome SessionApplication::consume(const Apply& effect) {
+  auto request = unpack(effect.entry.request);
+  if (!request) throw std::invalid_argument("invalid session log entry");
+  return consume(effect.group, effect.to, effect.index, *request);
+}
+
 SessionOutcome SessionApplication::consume(Group group, Node to, Index index,
                                             const SessionRequest& request) {
   require_healthy();

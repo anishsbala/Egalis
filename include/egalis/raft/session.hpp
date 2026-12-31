@@ -31,10 +31,14 @@ inline constexpr std::size_t session_slots = 32, session_window = 16;
 inline constexpr std::size_t session_field_limit = 4096, live_key_limit = 1024;
 bool valid_session_request(const SessionRequest&);
 
+Request session_entry(const SessionRequest&);
+bool matches_profile(Profile, const Request&);
+
 class SessionApplication {
  public:
   SessionApplication(Group group, Node self) : group_(group), self_(self) {}
   // Called exactly once per committed position, including rejected commands.
+  SessionOutcome consume(const Apply&);
   SessionOutcome consume(Group, Node, Index, const SessionRequest&);
   Index applied() const { require_healthy(); return applied_; }
   std::optional<std::string> read(const std::string& key) const {

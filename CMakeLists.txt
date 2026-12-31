@@ -42,7 +42,7 @@ if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
   target_link_options(er07_benchmark PRIVATE -Wl,--wrap=fsync)
   # Keep A and normal targets intact. No archive containing plain WAL
   # or loopback objects is linked into B or B+.
-  add_library(er10_shared STATIC src/raft/core.cpp src/raft/client.cpp
+  add_library(er10_shared STATIC src/raft/session.cpp src/raft/core.cpp src/raft/client.cpp
     src/raft/codec.cpp src/raft/wire.cpp)
   target_link_libraries(er10_shared PUBLIC egalis_kv)
   foreach(variant IN ITEMS profile plus reactor plain)
@@ -111,7 +111,8 @@ if(BUILD_TESTING)
   add_executable(egalis_client_tests tests/unit/raft_client_test.cpp tests/unit/history_test.cpp
     tests/unit/raft_recovery_test.cpp tests/unit/raft_codec_test.cpp tests/unit/raft_wire_test.cpp)
   target_link_libraries(egalis_client_tests PRIVATE egalis_raft egalis_history GTest::gtest_main)
-  target_sources(egalis_client_tests PRIVATE tests/unit/deadline_test.cpp tests/unit/session_test.cpp)
+  target_sources(egalis_client_tests PRIVATE tests/unit/deadline_test.cpp tests/unit/session_test.cpp
+    tests/unit/session_replication_test.cpp)
   target_include_directories(egalis_client_tests PRIVATE src/raft)
   gtest_discover_tests(egalis_client_tests)
   # Keep replacement allocation functions out of the other test processes.
