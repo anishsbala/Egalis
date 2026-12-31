@@ -362,6 +362,18 @@
         52918739976
       ],
       "result": "Both green, Linux 250 x4, Release 3+247, TSan completed, five clean pinned models exhausted."
+    },
+    {
+      "id": "ER-09B.3",
+      "review": "wal_owner identified ancestor redirect and missing stage ENOSPC controls. Reproduced redirect, used no-follow component walk and expanded both write halves. Recheck clear.",
+      "evidence": "Pinned gcc:14-bookworm digest 5e927c284bf5 Docker volume offline, 5 tests passed including rotation, damage, exclusive lock and 8 syscall failures. Portable Debug and Release 219 each.",
+      "sha": "56e37328677590b2c95fed62f888a5bf2b8a6ed3",
+      "uniquePending": 31,
+      "ciPassed": [
+        52919674967,
+        52919681101
+      ],
+      "result": "Linux 255 x4, Release 3+252, TSan completed, pinned models exhausted. Both green."
     }
   ],
   "baseline": {
@@ -377,14 +389,14 @@
     ],
     "review": "launch_review confirmed merge, digest, Debug and inventory. Resolved discovery, Release and limits before commit."
   },
-  "next": "Verify both CI workflows then run ER-09B.4 process exits through publication and recovery.",
+  "next": "Verify both workflows and begin ER-09C.1 snapshot model.",
   "estimate": [
     71,
     72
   ],
   "current": {
-    "id": "ER-09B.3",
-    "review": "wal_owner identified ancestor redirect and missing stage ENOSPC controls. Reproduced redirect, used no-follow component walk and expanded both write halves. Recheck clear.",
-    "evidence": "Pinned gcc:14-bookworm digest 5e927c284bf5 Docker volume offline, 5 tests passed including rotation, damage, exclusive lock and 8 syscall failures. Portable Debug and Release 219 each."
+    "id": "ER-09B.4",
+    "review": "exit_review confirmed hook reachability and repeated reopen. Strengthened exact uncommitted payload comparison. Process exit retains kernel page cache.",
+    "evidence": "Expected failure treating stage sync as publish. Four Docker GCC14 process tests passed with 18 ordinary cuts, 3 second-crash cases, 4 rotation exits, 5 bootstrap exits. Portable 219 x2."
   }
 }
