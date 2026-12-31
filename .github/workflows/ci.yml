@@ -32,9 +32,9 @@ jobs:
       - name: Fetch pinned TLC
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release download v1.8.0 --repo tlaplus/tlaplus --pattern tla2tools.jar --dir build
+        run: gh release download v1.8.0 --repo tlaplus/tlaplus --pattern tla2tools.jar --dir build/tlc-209da27
       - name: Check hash, negative control, witnesses and safety
-        run: python3 model/check.py
+        run: python3 model/check.py --toolchain 209da27
   process-integration:
     runs-on: ubuntu-24.04
     timeout-minutes: 15

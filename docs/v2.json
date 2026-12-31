@@ -233,6 +233,15 @@
         52812965117
       ],
       "result": "Linux 219 x4 Release 3+216. Default and reference passed including separate OFF process 13 attempts, pressure and all TSan."
+    },
+    {
+      "id": "ER-10C.1",
+      "review": "boundary_recheck reproduced ADR figures and confirmed callback ordering. Zero safe pairs is a contract constraint.",
+      "evidence": "28 Python controls passed. C had 4372 adjacent pairs within 1ms, 0 eligible. No async persistence or durability change.",
+      "sha": "93a8c54cb0205cb953dc1688e0f3a53cf553eebf",
+      "uniquePending": 20,
+      "ciPassed": [],
+      "result": "Local historical TLC passed. CI 52876108926 and 52876113035 rejected replaced upstream release. Nonmodel jobs passed. Repair in ER-10C.1r."
     }
   ],
   "baseline": {
@@ -248,14 +257,14 @@
     ],
     "review": "launch_review confirmed merge, digest, Debug and inventory. Resolved discovery, Release and limits before commit."
   },
-  "next": "Check Linux CI then ER-09A.1 session model and compatibility design.",
+  "next": "Validate both CI workflows after strict repin then ER-09A.1.",
   "estimate": [
-    67,
-    68
+    68,
+    69
   ],
   "current": {
-    "id": "ER-10C.1",
-    "review": "boundary_recheck reproduced ADR figures and confirmed callback ordering. Zero safe pairs is a contract constraint.",
-    "evidence": "28 Python controls passed. C had 4372 adjacent pairs within 1ms, 0 eligible. No async persistence or durability change."
+    "id": "ER-10C.1r",
+    "review": "tlc_review verified both archive digests, identical TLC classes, changed PlusCal only plus manifest. Historical pin retained.",
+    "evidence": "Unknown selector rejected. Both pins passed all local checks: 104, 590 and 189330 states, depths 7, 9 and 21, queues empty, expected negative controls exit 12."
   }
 }

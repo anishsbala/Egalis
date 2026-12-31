@@ -1,3 +1,4 @@
+import argparse
 import hashlib
 import pathlib
 import shutil
@@ -6,11 +7,21 @@ import sys
 import tempfile
 
 root = pathlib.Path(__file__).resolve().parents[1]
-jar = root / "build/tla2tools.jar"
-if hashlib.sha256(jar.read_bytes()).hexdigest() != "660e7b331afbf57249801377f8352d12d953c838bf94e1dedd6b4c42bc6766c8":
-    sys.exit("Unexpected TLC binary")
+parser = argparse.ArgumentParser()
+parser.add_argument("--toolchain", choices=("52a6ba2", "209da27"), default="52a6ba2")
+args = parser.parse_args()
+if args.toolchain == "52a6ba2":
+    jar = root / "build/tla2tools.jar"
+    expected = "660e7b331afbf57249801377f8352d12d953c838bf94e1dedd6b4c42bc6766c8"
+    output = root / "build/tlc"
+else:
+    jar = root / "build/tlc-209da27/tla2tools.jar"
+    expected = "649f217632db06cd5ae2f6e4fc82a0ea0872e6471f7b6b59fe19a3e02db5abdf"
+    output = root / "build/tlc-209da27/logs"
+if hashlib.sha256(jar.read_bytes()).hexdigest() != expected:
+    sys.exit(f"Unexpected TLC binary for {args.toolchain}")
+print("Pinned TLC", args.toolchain, expected, flush=True)
 source = root / "model"
-output = root / "build/tlc"
 output.mkdir(parents=True, exist_ok=True)
 
 

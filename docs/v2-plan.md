@@ -36,6 +36,7 @@ or add scope to close this gap.
 | ER-10B.4r | 10B.4 | bench/, CI | Replicate anomalous hot single control and audit comparison | Never pool across runs | 12 pairs in alternating order |
 | ER-10B.5 | 10B.4r | CMakeLists.txt, bench/ | Decide whether to enable shared scheduling | Require independent evidence review | Matched data, control and production rerun |
 | ER-10C.1 | 10B experiment | docs/adr, bench/ | Bound coalescing opportunity | No persistence batching without approval | Publish-cost bounds and owner decision |
+| ER-10C.1r | 10C.1 | model/check.py, model/README.md, CI | Pin republished upstream artifact separately | Preserve historical verification | Digest mismatch rejection, class comparison, two clean bounded runs |
 | ER-09A.1 | 10C report | model/, docs/adr | Model session windows and migration | Fence retired identities | Eviction mutant and compatibility matrix |
 | ER-09A.2 | previous row | client.*, core.*, tests/unit | Replicate session lifecycle and acknowledgments | Monotone sequences, bounded result retention | Window races, original GET and CAS |
 | ER-09A.3 | previous row | codec.*, wire.*, tests/unit | Version sessions and uncertainty | Reject stale intent after restart | Delayed duplicate, expiry and downgrade |
