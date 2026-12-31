@@ -242,6 +242,18 @@
       "uniquePending": 20,
       "ciPassed": [],
       "result": "Local historical TLC passed. CI 52876108926 and 52876113035 rejected replaced upstream release. Nonmodel jobs passed. Repair in ER-10C.1r."
+    },
+    {
+      "id": "ER-10C.1r",
+      "review": "tlc_review verified both archive digests, identical TLC classes, changed PlusCal only plus manifest. Historical pin retained.",
+      "evidence": "Unknown selector rejected. Both pins passed all local checks: 104, 590 and 189330 states, depths 7, 9 and 21, queues empty, expected negative controls exit 12.",
+      "sha": "bf96b75f0144d2926fdc6e43f6e0eb27e0b4cceb",
+      "uniquePending": 21,
+      "ciPassed": [
+        52877018667,
+        52877025292
+      ],
+      "result": "Strict CI pin and all model checks passed. Linux 219 x4 Release 3+216 both schedulers, three TSan. ER-10C accepted without batching."
     }
   ],
   "baseline": {
@@ -257,14 +269,14 @@
     ],
     "review": "launch_review confirmed merge, digest, Debug and inventory. Resolved discovery, Release and limits before commit."
   },
-  "next": "Validate both CI workflows after strict repin then ER-09A.1.",
+  "next": "Verify both workflows then implement ER-09A.2 committed session application.",
   "estimate": [
     68,
     69
   ],
   "current": {
-    "id": "ER-10C.1r",
-    "review": "tlc_review verified both archive digests, identical TLC classes, changed PlusCal only plus manifest. Historical pin retained.",
-    "evidence": "Unknown selector rejected. Both pins passed all local checks: 104, 590 and 189330 states, depths 7, 9 and 21, queues empty, expected negative controls exit 12."
+    "id": "ER-09A.1",
+    "review": "session_contract reviewed model, ADR and run. Added missing window ceiling mutant and required recovery with outstanding generation-two results. Exact reconstruction assumed.",
+    "evidence": "Pinned 209da27 full suite build/09a1-final.log exit 0. Sessions 210 distinct depth 14 queue empty, six mutants and rollover witness exit 12."
   }
 }

@@ -1,0 +1,89 @@
+# ADR 0005 — Bounded retry history per Raft group
+
+ER-09A.1 defines the contract. The running reference profile is unchanged.
+The 512-position limit and the separate snapshot payload and record limits
+stay in force until the replacement passes ER-09D. Raising any of those
+limits would still leave an unbounded lifetime history.
+
+## Identity and application
+
+Within a cluster and group, allocate 32 permanent numbered client slots.
+Each has one trusted issuer with durable sequence allocation and intent.
+The issuer routes by key first and maintains independent streams per group.
+Allocate positive uint64 sequences consecutively, allowing completion out of
+order. Never wrap sequence or generation. Retire an exhausted stream and
+leave a slot permanently closed when its generation space runs out.
+An issuer that loses its durable state must stop and reconcile outstanding
+intent. No automatic retry under another identity is safe.
+
+Apply all controls and operations in committed log order, including after
+leadership changes. A speculative leader check cannot authorize execution.
+
+* Open an inactive slot only for its exact successor generation, starting
+  at one. Repeating the active open preserves all state.
+* Apply only for the active generation. For a retained sequence return the
+  exact original result or conflict on changed command. Keep GET misses and
+  failed CAS observations. Admit new sequences only above the acknowledged
+  floor and within 16 positions of it, using subtraction after comparison.
+  A future sequence outside the window waits without changing state.
+* Ack only a contiguous completed prefix whose results the issuer has
+  durably recorded. Repeated lower acknowledgments are harmless. Move the
+  floor and forget the corresponding results in one transition.
+* Expire by explicit replicated retirement. No local timeout advances the
+  fence. Keep the generation even when inactive. A stale control cannot
+  affect its successor. Return uncertain for forgotten or retired requests,
+  including delayed writes. Never infer success from a fence.
+
+Bound each key and each value to 4096 bytes and live data to 1024 keys
+per group. At most 512 cached command/result pairs retain four strings
+each (8 MiB total payload), plus 8 MiB live KV payload and fixed-count
+metadata including 32 fences. These are logical bounds. Enforce field
+limits before allocation and account separately for staging and allocator
+overhead. Cache a deterministic capacity refusal for an admitted insertion
+that cannot fit so the client can acknowledge it. Keep existing-key updates
+and session controls available. No bound here implies unlimited progress.
+
+Persist log coverage before releasing effects. Restore the applied image
+including KV, generations, activity, floors and retained commands/results,
+then replay only committed successors before serving. Never reconstruct KV
+from a partial retry cache. Reject invalid images and missing fences.
+
+## Compatibility and operation
+
+| Profile | EGALWAL | EGALTCP | Directory and peers |
+| --- | --- | --- | --- |
+| Reference single | 1 | 1 | Existing matching identity only |
+| Reference split | 2 | 2 | Existing matching identity only |
+| Planned sessions single | 3 reserved | 3 reserved | Fresh, homogeneous |
+| Planned sessions split | 4 reserved | 4 reserved | Fresh, homogeneous |
+
+Version numbers above refer to the final tag byte. Segmented storage
+requires its own manifest discriminator. Reject a mismatch before use.
+No in-place upgrade or downgrade. Once enabled, quiesce the old clients,
+resolve every outstanding outcome or keep it explicitly uncertain, stop
+old processes and preserve their directories and client journals. Provision
+an empty cluster with new identity, isolated endpoints and empty directories.
+Verify all member identities and peer versions before opening client streams. Start with empty data. Keep workloads needing old data
+on the reference profile. Never replay journals across clusters or fail back
+after new writes without reconciliation.
+
+## Model and verification obligations
+
+Run `python -B model/check.py --toolchain 209da27`. Sessions explores one
+slot, two generations, sequences 1–3 and a two-position window. The clean
+search reached 210 distinct states at depth 14 with an empty queue.
+Ghost execution history detects repeat effects independently of eviction.
+
+| Property | Handler obligation and regression | Negative control |
+| --- | --- | --- |
+| NoReplay | Apply after Ack, Expire/Open or recovery cannot repeat a write | Ignore floor, reuse generation, lose floor |
+| Current | Apply rejects delayed old generation after reopen | Accept older generation |
+| NoHoles | Ack refuses to skip a missing result | Remove prefix check |
+| Bounded | Apply refuses position three until the window moves | Remove upper bound |
+| Reachability | Finish generation two after recovery with retained results in that generation | NoRollover must fail |
+
+Recover assumes exact reconstruction. It does not model torn storage.
+The witness demonstrates reachability, with no fairness guarantee. Progress
+needs a stable quorum, successful persistence, retries, gap completion and
+acknowledgments. Concrete result equality, routing, crash cuts and resource
+limits still require implementation tests in ER-09A through D.

@@ -25,24 +25,24 @@ source = root / "model"
 output.mkdir(parents=True, exist_ok=True)
 
 
-def check(name, config, guard=None, violation=None):
-    spec = (source / "Egalis.tla").read_text()
+def check(name, config, guard=None, violation=None, *, module="Egalis", replacement="TRUE"):
+    spec = (source / (module + ".tla")).read_text()
     if guard:
         if spec.count(guard) != 1:
             sys.exit("Mutation guard missing or ambiguous")
-        spec = spec.replace(guard, "TRUE")
+        spec = spec.replace(guard, replacement)
     with tempfile.TemporaryDirectory(dir=output) as work:
         cwd = pathlib.Path(work)
-        (cwd / "Egalis.tla").write_text(spec)
-        shutil.copy(source / (config + ".cfg"), cwd / "Egalis.cfg")
+        (cwd / (module + ".tla")).write_text(spec)
+        shutil.copy(source / (config + ".cfg"), cwd / (module + ".cfg"))
         if violation and not guard:
-            with (cwd / "Egalis.cfg").open("a") as cfg:
+            with (cwd / (module + ".cfg")).open("a") as cfg:
                 cfg.write("\nINVARIANT " + violation + "\n")
         log = output / (name + ".log")
         with log.open("w") as stream:
             result = subprocess.run(
                 ["java", "-Xmx768m", "-XX:+UseParallelGC", "-cp", str(jar),
-                 "tlc2.TLC", "-workers", "2", "-fp", "0", "Egalis"],
+                 "tlc2.TLC", "-workers", "2", "-fp", "0", module],
                 cwd=cwd, stdout=stream, stderr=subprocess.STDOUT, timeout=300)
         report = log.read_text(errors="replace")
         print(name, result.returncode, flush=True)
@@ -63,3 +63,16 @@ check("indirect", "repair", violation="NoIndirect")
 check("stale", "repair", violation="NoRepair")
 for case in ("three", "five", "repair"):
     check(case, case)
+
+check("forgot-ack", "sessions", "q > floor /\\ q <=", "NoReplay",
+      module="Sessions", replacement="TRUE /\\ q <=")
+check("reused-generation", "sessions", "g = epoch + 1", "NoReplay",
+      module="Sessions", replacement="g \\in {epoch,epoch+1}")
+check("lost-floor", "sessions", "floor' = floor", "NoReplay",
+      module="Sessions", replacement="floor' = 0")
+check("unbounded-window", "sessions", "q <= floor + Window", "Bounded", module="Sessions")
+check("window-gap", "sessions", "(floor+1)..q \\subseteq cache", "NoHoles", module="Sessions")
+check("stale-generation", "sessions", "epoch = g", "Current",
+      module="Sessions", replacement="epoch >= g")
+check("session-witness", "sessions", violation="NoRollover", module="Sessions")
+check("sessions", "sessions", module="Sessions")
