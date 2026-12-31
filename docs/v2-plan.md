@@ -38,7 +38,8 @@ or add scope to close this gap.
 | ER-10C.1 | 10B experiment | docs/adr, bench/ | Bound coalescing opportunity | No persistence batching without approval | Publish-cost bounds and owner decision |
 | ER-10C.1r | 10C.1 | model/check.py, model/README.md, CI | Pin republished upstream artifact separately | Preserve historical verification | Digest mismatch rejection, class comparison, two clean bounded runs |
 | ER-09A.1 | 10C report | model/, docs/adr | Model session windows and migration | Fence retired identities | Eviction mutant and compatibility matrix |
-| ER-09A.2 | previous row | client.*, core.*, tests/unit | Replicate session lifecycle and acknowledgments | Monotone sequences, bounded result retention | Window races, original GET and CAS |
+| ER-09A.2 | previous row | session.*, kv/command.hpp, CMakeLists.txt, tests/unit | Apply session lifecycle and acknowledgments in committed order | Monotone sequences, bounded result retention | Window races, original GET and CAS, allocation fault |
+| ER-09A.2b | previous row | core.*, client.*, codec.*, wire.*, tests/unit | Replicate session entries in an explicitly selected profile | No silent downgrade, no application before persisted commit | Mixed profile rejection, lost replies, reelection and replay |
 | ER-09A.3 | previous row | codec.*, wire.*, tests/unit | Version sessions and uncertainty | Reject stale intent after restart | Delayed duplicate, expiry and downgrade |
 | ER-09A.4 | previous row | tests/support, tests/simulation | Extend independent history model | Carry pending outcomes through checkpoints | Invalid duplicate and timeout controls |
 | ER-09B.1 | 09A | model/, docs/adr | Specify segmented persistence ordering | Recovery preserves committed prefix | Crash-cut model and format fixtures |

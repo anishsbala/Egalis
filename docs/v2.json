@@ -254,6 +254,18 @@
         52877025292
       ],
       "result": "Strict CI pin and all model checks passed. Linux 219 x4 Release 3+216 both schedulers, three TSan. ER-10C accepted without batching."
+    },
+    {
+      "id": "ER-09A.1",
+      "review": "session_contract reviewed model, ADR and run. Added missing window ceiling mutant and required recovery with outstanding generation-two results. Exact reconstruction assumed.",
+      "evidence": "Pinned 209da27 full suite build/09a1-final.log exit 0. Sessions 210 distinct depth 14 queue empty, six mutants and rollover witness exit 12.",
+      "sha": "ea3099b58024d177dc12e4dce8c60d8870d77d2e",
+      "uniquePending": 22,
+      "ciPassed": [
+        52878287438,
+        52878294175
+      ],
+      "result": "Both green. Linux 219 x4, Release 3+216, pinned TLC 104/590/189330/210 exhausted and TSan trial completed."
     }
   ],
   "baseline": {
@@ -269,14 +281,14 @@
     ],
     "review": "launch_review confirmed merge, digest, Debug and inventory. Resolved discovery, Release and limits before commit."
   },
-  "next": "Verify both workflows then implement ER-09A.2 committed session application.",
+  "next": "Verify both CI workflows, then ER-09A.2b profile and log integration.",
   "estimate": [
-    68,
-    69
+    69,
+    70
   ],
   "current": {
-    "id": "ER-09A.1",
-    "review": "session_contract reviewed model, ADR and run. Added missing window ceiling mutant and required recovery with outstanding generation-two results. Exact reconstruction assumed.",
-    "evidence": "Pinned 209da27 full suite build/09a1-final.log exit 0. Sessions 210 distinct depth 14 queue empty, six mutants and rollover witness exit 12."
+    "id": "ER-09A.2",
+    "review": "session_apply_review found a weak hole oracle and partial state after exceptions. Added later cached sequence, fail-stop guard and copied reads. session_final approved standalone scope. Replication isolated as 2b. Inventory 69-70, projected gap 183-184.",
+    "evidence": "Allocation failure returned exit 3 before repair. Permanent fault test plus five lifecycle cases passed. Release discovery timed out once, direct listing and unchanged timeout retry succeeded. Final portable Debug and Release 194 each."
   }
 }
