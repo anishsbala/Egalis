@@ -61,6 +61,7 @@ struct Snapshot {
   Term term{0};
   std::map<std::string, std::string> values;
   Cache cache;
+  std::string session_image{};
   bool operator==(const Snapshot&) const = default;
 };
 inline constexpr std::size_t max_snapshot_records = 65536;

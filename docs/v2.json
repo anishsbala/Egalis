@@ -386,6 +386,18 @@
         52920249790
       ],
       "result": "ER-09B green on both. Linux 259 x4, Release 3+256, TSan completed, TLC exhausted. Process crash evidence only, no power-loss claim."
+    },
+    {
+      "id": "ER-09C.1",
+      "review": "snapshot_review confirmed stale rollback and restart witness. Preserved high water across recovery and added lost-commit mutant plus cancellation. Inventory 73-74 projected gap 179-180.",
+      "evidence": "Pinned TLC build/09c1-final.log clean 398 states depth 15 queue empty, five negative controls and recovery witness exit 12.",
+      "sha": "27c450ee3e0c525f9ffe154be2764b15057f7dce",
+      "uniquePending": 33,
+      "ciPassed": [
+        52920879349,
+        52920891900
+      ],
+      "result": "Both green. Linux 259 x4, Release 3+256, TSan completed, six clean TLC models exhausted including 398 states."
     }
   ],
   "baseline": {
@@ -401,14 +413,14 @@
     ],
     "review": "launch_review confirmed merge, digest, Debug and inventory. Resolved discovery, Release and limits before commit."
   },
-  "next": "Verify Linux CI while starting ER-09C.2a canonical application image.",
+  "next": "Verify CI then ER-09C.2b absolute prefix compaction and suffix retention.",
   "estimate": [
     73,
     74
   ],
   "current": {
-    "id": "ER-09C.1",
-    "review": "snapshot_review confirmed stale rollback and restart witness. Preserved high water across recovery and added lost-commit mutant plus cancellation. Inventory 73-74 projected gap 179-180.",
-    "evidence": "Pinned TLC build/09c1-final.log clean 398 states depth 15 queue empty, five negative controls and recovery witness exit 12."
+    "id": "ER-09C.2a",
+    "review": "image_review found rollback, impossible observations, self-seeded CAS and double consumption. Reproduced separately, added monotonic checks, balance and conditional reachability. Recheck found no valid-history regression. Outer layers bind layout and cluster.",
+    "evidence": "Nine image regressions, checksum-recomputed controls, original observations and evicted capacity. Portable Debug and Release 228 each. Necessary consistency checks under trusted log matching."
   }
 }

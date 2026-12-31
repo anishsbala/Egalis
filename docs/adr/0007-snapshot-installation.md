@@ -66,3 +66,23 @@ validation. It does not prove byte decoding, transfer progress, individual
 unlink ordering or implementation correctness. Test those separately.
 Progress needs bounded traffic, available storage, retries and a stable
 majority. No guarantee covers indefinite partitions or exhausted storage.
+
+## Application image validation
+
+The inner image uses EGALSNP version 1. Its canonical order is group,
+position, term, ordered voter list, sorted live KV and 32 numbered slots
+with increasing retained sequences. A CRC32 covers the preceding bytes.
+Layout and cluster incarnation are bound by the enclosing storage or
+transfer format. The inner decoder checks routing when given split mode.
+The maximum encoded image is 17 MiB including framing.
+
+Restore into a temporary application. Reject impossible lower bounds on
+generation changes, acknowledgments and executions. Account for prior
+values consumed by successful CAS and the final live value. Charge deficits
+to forgotten writes. For conditional exchanges, follow edges from observed
+values to desired values. Each otherwise unreachable source component
+needs at least one forgotten write. GET and failed CAS observations do
+not consume values. Check earlier local keys and surviving fences before
+the final swap. These are necessary consistency checks under trusted Raft
+log matching. They cannot reconstruct an evicted history or prove the
+linearizability of arbitrary fabricated bytes.

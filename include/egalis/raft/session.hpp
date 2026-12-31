@@ -40,6 +40,8 @@ class SessionApplication {
   // Called exactly once per committed position, including rejected commands.
   SessionOutcome consume(const Apply&);
   SessionOutcome consume(Group, Node, Index, const SessionRequest&);
+  Snapshot snapshot(Term, const std::vector<Node>& voters) const;
+  void restore(const Snapshot&, const std::vector<Node>& voters, bool split = false);
   Index applied() const { require_healthy(); return applied_; }
   std::optional<std::string> read(const std::string& key) const {
     require_healthy();

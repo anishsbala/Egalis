@@ -2,6 +2,7 @@
 
 namespace egalis::raft {
 bool valid_snapshot(const Snapshot& s) {
+  if (!s.session_image.empty()) return false;
   if (!s.index.value()) return s == Snapshot{};
   if (!s.term.value() || s.cache.empty() || s.cache.size() > s.index.value() ||
       s.cache.size() > max_snapshot_records || s.values.size() > s.cache.size())

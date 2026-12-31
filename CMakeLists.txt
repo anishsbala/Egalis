@@ -22,7 +22,7 @@ endif()
 add_library(egalis_kv src/kv/command.cpp)
 target_include_directories(egalis_kv PUBLIC include)
 target_link_libraries(egalis_kv PUBLIC egalis_build_options)
-add_library(egalis_raft src/raft/segment.cpp src/raft/session.cpp src/raft/core.cpp src/raft/client.cpp src/raft/codec.cpp src/raft/wire.cpp)
+add_library(egalis_raft src/raft/segment.cpp src/raft/session.cpp src/raft/session_image.cpp src/raft/core.cpp src/raft/client.cpp src/raft/codec.cpp src/raft/wire.cpp)
 target_link_libraries(egalis_raft PUBLIC egalis_kv)
 if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
   target_sources(egalis_raft PRIVATE src/raft/segmented_wal.cpp src/raft/wal.cpp src/raft/loopback.cpp)
@@ -42,7 +42,7 @@ if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
   target_link_options(er07_benchmark PRIVATE -Wl,--wrap=fsync)
   # Keep A and normal targets intact. No archive containing plain WAL
   # or loopback objects is linked into B or B+.
-  add_library(er10_shared STATIC src/raft/session.cpp src/raft/core.cpp src/raft/client.cpp
+  add_library(er10_shared STATIC src/raft/session.cpp src/raft/session_image.cpp src/raft/core.cpp src/raft/client.cpp
     src/raft/codec.cpp src/raft/wire.cpp)
   target_link_libraries(er10_shared PUBLIC egalis_kv)
   foreach(variant IN ITEMS profile plus reactor plain)
@@ -113,7 +113,7 @@ if(BUILD_TESTING)
   target_link_libraries(egalis_client_tests PRIVATE egalis_raft egalis_history GTest::gtest_main)
   target_sources(egalis_client_tests PRIVATE tests/unit/deadline_test.cpp tests/unit/session_test.cpp
     tests/unit/session_replication_test.cpp tests/unit/session_codec_test.cpp
-    tests/unit/session_history_test.cpp tests/unit/segment_test.cpp)
+    tests/unit/session_history_test.cpp tests/unit/segment_test.cpp tests/unit/session_image_test.cpp)
   target_compile_definitions(egalis_client_tests PRIVATE
     EGALIS_PUBLICATION_FIXTURE="${CMAKE_CURRENT_SOURCE_DIR}/model/publication.hex")
   target_include_directories(egalis_client_tests PRIVATE src/raft)
