@@ -221,6 +221,18 @@
         52811161038
       ],
       "result": "Linux 219 x4, Release 3+216. PR attempt 1 timing validator rejected after B+ leadership churn, exact trigger unknown. Attempt 2 unchanged passed including all TSan. 12 pairs median rate ratio .992 and p99 1.025. scheduler_verdict approved."
+    },
+    {
+      "id": "ER-10B.5",
+      "review": "rollout_review verified ratios, fallback selection and negative controls. Enabled only after full unchanged CI retry passed.",
+      "evidence": "Portable Debug and Release 188/188 exit 0. 26 Python tests passed. See bench/er10b.md. Default and explicit OFF Linux verification pending.",
+      "sha": "e0d82428bcc9525415f4b9ce5335cef1b64f8aa9",
+      "uniquePending": 19,
+      "ciPassed": [
+        52812957035,
+        52812965117
+      ],
+      "result": "Linux 219 x4 Release 3+216. Default and reference passed including separate OFF process 13 attempts, pressure and all TSan."
     }
   ],
   "baseline": {
@@ -236,14 +248,14 @@
     ],
     "review": "launch_review confirmed merge, digest, Debug and inventory. Resolved discovery, Release and limits before commit."
   },
-  "next": "Verify both scheduler selections then estimate persistence opportunity without batching.",
+  "next": "Check Linux CI then ER-09A.1 session model and compatibility design.",
   "estimate": [
     67,
     68
   ],
   "current": {
-    "id": "ER-10B.5",
-    "review": "rollout_review verified ratios, fallback selection and negative controls. Enabled only after full unchanged CI retry passed.",
-    "evidence": "Portable Debug and Release 188/188 exit 0. 26 Python tests passed. See bench/er10b.md. Default and explicit OFF Linux verification pending."
+    "id": "ER-10C.1",
+    "review": "boundary_recheck reproduced ADR figures and confirmed callback ordering. Zero safe pairs is a contract constraint.",
+    "evidence": "28 Python controls passed. C had 4372 adjacent pairs within 1ms, 0 eligible. No async persistence or durability change."
   }
 }
