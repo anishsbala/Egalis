@@ -22,7 +22,7 @@ endif()
 add_library(egalis_kv src/kv/command.cpp)
 target_include_directories(egalis_kv PUBLIC include)
 target_link_libraries(egalis_kv PUBLIC egalis_build_options)
-add_library(egalis_raft src/raft/session.cpp src/raft/core.cpp src/raft/client.cpp src/raft/codec.cpp src/raft/wire.cpp)
+add_library(egalis_raft src/raft/segment.cpp src/raft/session.cpp src/raft/core.cpp src/raft/client.cpp src/raft/codec.cpp src/raft/wire.cpp)
 target_link_libraries(egalis_raft PUBLIC egalis_kv)
 if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
   target_sources(egalis_raft PRIVATE src/raft/wal.cpp src/raft/loopback.cpp)
@@ -113,7 +113,9 @@ if(BUILD_TESTING)
   target_link_libraries(egalis_client_tests PRIVATE egalis_raft egalis_history GTest::gtest_main)
   target_sources(egalis_client_tests PRIVATE tests/unit/deadline_test.cpp tests/unit/session_test.cpp
     tests/unit/session_replication_test.cpp tests/unit/session_codec_test.cpp
-    tests/unit/session_history_test.cpp)
+    tests/unit/session_history_test.cpp tests/unit/segment_test.cpp)
+  target_compile_definitions(egalis_client_tests PRIVATE
+    EGALIS_PUBLICATION_FIXTURE="${CMAKE_CURRENT_SOURCE_DIR}/model/publication.hex")
   target_include_directories(egalis_client_tests PRIVATE src/raft)
   gtest_discover_tests(egalis_client_tests)
   # Keep replacement allocation functions out of the other test processes.

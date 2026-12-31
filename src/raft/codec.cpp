@@ -1,4 +1,4 @@
-#include "egalis/raft/session_wire.hpp"
+#include "session_format.hpp"
 #include <algorithm>
 
 namespace egalis::raft::codec {
@@ -8,6 +8,8 @@ void require(bool ok) {
 }
 
 constexpr std::uint64_t version = 0x4547414c57414c01ULL;  // EGALWAL + v1
+}  // namespace
+
 std::uint32_t crc(std::string_view bytes) {
   std::uint32_t value = 0xffffffffU;
   for (unsigned char byte : bytes) {
@@ -17,7 +19,6 @@ std::uint32_t crc(std::string_view bytes) {
   }
   return ~value;
 }
-}  // namespace
 
 bool Identity::split() const {
   if (layout == Layout::single) return false;
@@ -239,7 +240,6 @@ Persistent decode(const Identity& id, std::string_view bytes) {
 }
 // Session records have their own tag. The reference readers never infer a
 // profile from payload bytes. Single and split both bind the full voter list.
-namespace {
 void session_identity(const Identity& id) {
   (void)id.split();
   require((id.voters.size() == 3 || id.voters.size() == 5) &&
@@ -321,7 +321,6 @@ void check_image(const Identity& id, const Persistent& p) {
           p.commit.value() <= p.log.size() && p.term.value() != UINT64_MAX &&
           (!p.vote || (p.term.value() && std::binary_search(id.voters.begin(), id.voters.end(), *p.vote))));
 }
-}  // namespace
 
 std::string encode_sessions(const Identity& id, const Persistent& p) {
   Writer w;

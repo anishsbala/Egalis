@@ -338,6 +338,18 @@
         52883171320
       ],
       "result": "ER-09A components verified. Both workflows green, Linux 244 x4, Release 3+241, TSan completed, TLC exhausted. No disk or server activation."
+    },
+    {
+      "id": "ER-09B.1",
+      "review": "segment_model identified missing bootstrap, stage durability, cleanup ordering and fixtures. All fixed. Recheck independently validated three fixture CRCs and linkage. Actual process crash tests remain pending.",
+      "evidence": "Pinned full TLC build/09b1-revised.log. Publication 131 distinct depth 33 queue empty. Five deliberate failures and rotation witness exit 12.",
+      "sha": "47920e1b94caf307fa0605596c495f64cce27c51",
+      "uniquePending": 29,
+      "ciPassed": [
+        52883716587,
+        52883722487
+      ],
+      "result": "Linux 244 x4, Release 3+241, TSan completed. TLC exhausted all five clean searches including Publication 131."
     }
   ],
   "baseline": {
@@ -353,14 +365,14 @@
     ],
     "review": "launch_review confirmed merge, digest, Debug and inventory. Resolved discovery, Release and limits before commit."
   },
-  "next": "Verify Linux workflows then implement ER-09B.2 delta records against independent bytes.",
+  "next": "Verify both Linux runs before checkpoint. ER-09B.3 synchronous segmented owner next.",
   "estimate": [
     71,
     72
   ],
   "current": {
-    "id": "ER-09B.1",
-    "review": "segment_model identified missing bootstrap, stage durability, cleanup ordering and fixtures. All fixed. Recheck independently validated three fixture CRCs and linkage. Actual process crash tests remain pending.",
-    "evidence": "Pinned full TLC build/09b1-revised.log. Publication 131 distinct depth 33 queue empty. Five deliberate failures and rotation witness exit 12."
+    "id": "ER-09B.2",
+    "review": "delta_review found later same-term overlap and impossible cursor minima. Reproduced three failures and fixed both paths. Recheck clear. Isolated sequence exhaustion control from segment minimum.",
+    "evidence": "Independent CRC and byte fixtures, exact-fit and overflow rotation, replacement and corruption controls. Post-quota reconciliation of final 219 tests per portable Debug and Release XML with zero failed or skipped."
   }
 }
