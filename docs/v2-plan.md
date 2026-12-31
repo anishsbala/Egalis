@@ -43,6 +43,7 @@ or add scope to close this gap.
 | ER-09A.3 | previous row | codec.*, wire.*, tests/unit | Version sessions and uncertainty | Reject stale intent after restart | Delayed duplicate, expiry and downgrade |
 | ER-09A.4 | previous row | tests/support, tests/simulation | Extend independent history model | Carry pending outcomes through checkpoints | Invalid duplicate and timeout controls |
 | ER-09A.4r | previous row | tests/simulation/multi_process.cpp, tests/unit/raft_test.cpp | Verify post-heal catch-up after an election | All members and reopened disk cover the fresh read | Reproduce lost commit notification, require current-term logged read and preserved write |
+| ER-09A.5 | previous row | session.*, tests/support, tests/unit | Separate session action from WAL Open mode | Public types coexist without ODR conflict | Compile headers together and replay both formats |
 | ER-09B.1 | 09A | model/, docs/adr | Specify segmented persistence ordering | Recovery preserves committed prefix | Crash-cut model and format fixtures |
 | ER-09B.2 | previous row | codec.*, wal.*, tests/unit | Encode identity-bound term, vote, config and suffix changes | Fail closed on damage | Checksums, tail, incompatible identity |
 | ER-09B.3 | previous row | wal.*, tests/unit | Rotate and sync segments under exclusive ownership | Persist before effects | Short write, disk full, sync failures |

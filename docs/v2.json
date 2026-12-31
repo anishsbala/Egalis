@@ -302,6 +302,18 @@
         52880922793
       ],
       "result": "Push attempt 1 Clang OFF er10_split_process followers behind after group 2 election. Preserved build/09a3-ci.log. Unchanged retry green 235 x4, Release 3+232, TSan completed and TLC exhausted. PR green. Investigate via 09A.4r."
+    },
+    {
+      "id": "ER-09A.4",
+      "review": "session_history validated ordering and optional suffix deferral, flagged duplicate frontier exhaustion. Six concurrent opens reproduced unknown. Deduplicate exact states and test a forced timeout write cannot disappear. Inventory 70-71, projected gap 182-183.",
+      "evidence": "Eight oracle controls and portable suites 212 each Debug and Release. 10000 serial oracle cuts only. Budget exhaustion remains unknown.",
+      "sha": "2c3abdb46eb8edd23864d0a764fa62a0f68da9f8",
+      "uniquePending": 26,
+      "ciPassed": [
+        52882026324,
+        52882031300
+      ],
+      "result": "Both passed. Linux 243 x4, Release 3+240, TSan completed, TLC exhausted."
     }
   ],
   "baseline": {
@@ -317,14 +329,14 @@
     ],
     "review": "launch_review confirmed merge, digest, Debug and inventory. Resolved discovery, Release and limits before commit."
   },
-  "next": "Verify CI and execute ER-09A.4r catch-up repair before storage.",
+  "next": "Check exact Linux jobs and separate session-open type from WAL mode.",
   "estimate": [
-    70,
-    71
+    71,
+    72
   ],
   "current": {
-    "id": "ER-09A.4",
-    "review": "session_history validated ordering and optional suffix deferral, flagged duplicate frontier exhaustion. Six concurrent opens reproduced unknown. Deduplicate exact states and test a forced timeout write cannot disappear. Inventory 70-71, projected gap 182-183.",
-    "evidence": "Eight oracle controls and portable suites 212 each Debug and Release. 10000 serial oracle cuts only. Budget exhaustion remains unknown."
+    "id": "ER-09A.4r",
+    "review": "catchup_review traced a possible lost notification after leader change and confirmed stronger all-member and WAL obligations. Original timeout did not identify group. Added diagnostics. Public header collision requires 09A.5. Inventory 71-72, projected gap 181-182.",
+    "evidence": "Heartbeat-only control failed at index 0 vs 1. Fresh logged read brought all members to 2. Portable 213 x2. Linux process verification pending."
   }
 }

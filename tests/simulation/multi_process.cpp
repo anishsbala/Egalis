@@ -186,7 +186,8 @@ struct Fixture {
         if (!s || s->applied < applied) return false;
       }
       return true;
-    }, "followers behind");
+    }, ("followers behind in group " + std::to_string(c.group.value()) +
+        " at target " + std::to_string(applied.value())).c_str());
   }
 
   void cli(std::vector<std::string> args, int expected) const {
@@ -245,12 +246,16 @@ struct Fixture {
     for (unsigned i = 1; i <= 3; ++i) cut(i, 'o');
     auto recovered = expect(left.group, stalled, kv::CasResult{true,"L"});
     caught_up(left, recovered.applied);
-    caught_up(right, progress.applied);
+    // Leadership can change after the write reply but before commit
+    // propagation. Heartbeats alone cannot commit inherited entries.
+    auto barrier = expect(right.group, {10,1,kv::Get{"m"}}, kv::GetResult{"done"});
+    require(barrier.applied > progress.applied, "right read did not advance commit");
+    caught_up(right, barrier.applied);
     stop(a, SIGKILL);
     for (auto c : {left, right}) {
       Wal disk(dir / (std::to_string(a) + ".g" + std::to_string(c.group.value())),
                c.identity(Node{a}), Open::recover, [] { return 0; });
-      require(disk.core().commit() >= (c.group == left.group ? recovered : progress).applied,
+      require(disk.core().commit() >= (c.group == left.group ? recovered : barrier).applied,
               "missing durable commit");
     }
     expect(left.group, {9,3,kv::Get{"l"}}, kv::GetResult{"next"});
