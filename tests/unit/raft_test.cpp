@@ -215,6 +215,37 @@ TEST(Raft, SuffixRepairAndShortReplay) {
   EXPECT_FALSE(std::get<AppendReply>(find(stale, c).body).success);
 }
 
+TEST(Raft, NewLeaderNeedsCurrentTermAfterLostCommitNotification) {
+  Peer x(a), y(b), z(c);
+  auto election = round_trip(x, y, x.tick());
+  round_trip(x, y, election);
+  auto write = round_trip(x, y, x.propose(1));
+  ASSERT_EQ(write.apply.size(), 1u);
+  ASSERT_EQ(y.core.commit(), Index{0});
+  // Lose the notification and let a member with the replicated write
+  // win a higher term. Even a matching majority cannot advance it yet.
+  auto beats = round_trip(y, x, y.tick());
+  ASSERT_EQ(y.core.role(), Role::leader);
+  round_trip(y, x, beats);
+  round_trip(y, x, y.tick());
+  EXPECT_EQ(y.core.commit(), Index{0});
+  EXPECT_EQ(y.core.progress(a).match, Index{1});
+  Request read{10, 1, kv::Get{"k"}};
+  auto out = round_trip(y, x, y.run(Propose{group, b, read}));
+  ASSERT_EQ(out.apply.size(), 2u);
+  EXPECT_EQ(out.apply[0].entry.request, put(1));
+  EXPECT_EQ(out.apply[1].entry.request, read);
+  EXPECT_EQ(y.core.commit(), Index{2});
+  auto repair = round_trip(y, z, beats);
+  if (!repair.send.empty()) round_trip(y, z, repair);
+  auto heartbeat = y.tick();
+  round_trip(y, x, heartbeat);
+  auto catchup = round_trip(y, z, heartbeat);
+  if (!catchup.send.empty()) round_trip(y, z, catchup);
+  EXPECT_EQ(x.core.commit(), Index{2});
+  EXPECT_EQ(z.core.commit(), Index{2});
+}
+
 TEST(Raft, PriorTermNeedsCurrentTermAndProbeCorrelation) {
   Peer x(a), y(b), z(c);
   round_trip(x, y, x.tick());

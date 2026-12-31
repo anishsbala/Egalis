@@ -50,6 +50,7 @@ using Result = std::variant<GetResult, PutResult, CasResult>;
 class StateMachine {
  public:
   [[nodiscard]] std::optional<std::string> read(const std::string& key) const;
+  const auto& values() const { return values_; }
   Result apply(const Command& command);
   bool operator==(const StateMachine&) const = default;
  private:

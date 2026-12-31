@@ -32,9 +32,9 @@ jobs:
       - name: Fetch pinned TLC
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release download v1.8.0 --repo tlaplus/tlaplus --pattern tla2tools.jar --dir build
+        run: gh release download v1.8.0 --repo tlaplus/tlaplus --pattern tla2tools.jar --dir build/tlc-209da27
       - name: Check hash, negative control, witnesses and safety
-        run: python3 model/check.py
+        run: python3 model/check.py --toolchain 209da27
   process-integration:
     runs-on: ubuntu-24.04
     timeout-minutes: 15
@@ -50,6 +50,11 @@ jobs:
         run: ctest --test-dir build --no-tests=error -V -L integration
       - name: Verify remaining Release checks
         run: ctest --test-dir build --no-tests=error --output-on-failure -LE integration
+      - name: Verify explicit reference scheduler fallback
+        run: |
+          cmake -S . -B build-reference -DCMAKE_BUILD_TYPE=Release -DCMAKE_CXX_COMPILER=g++ -DEGALIS_SHARED_SPLIT_WAIT=OFF
+          cmake --build build-reference --target er06_integration --parallel 2
+          build-reference/er06_integration build-reference/egalis_loopback
       - name: Check benchmark analysis controls
         run: python3 bench/test_er07.py
       - name: Profile matched loopback workloads
@@ -67,6 +72,38 @@ jobs:
           if test -f /sys/fs/cgroup/cpu.max; then echo "ER07_ENV cpu_max=$(cat /sys/fs/cgroup/cpu.max)"; fi
           if test -f /sys/fs/cgroup/memory.max; then echo "ER07_ENV memory_max=$(cat /sys/fs/cgroup/memory.max)"; fi
           timeout -k 5s 330s python3 bench/er07.py build/er07_benchmark
+      - name: Check matrix controls
+        run: python3 -B bench/test_matrix.py
+      - name: Measure matched ER10 variants on one host
+        if: github.event_name == 'push' && github.ref == 'refs/heads/feat/er-10-performance' && startsWith(github.event.head_commit.message, 'ER-10A.10 ')
+        timeout-minutes: 9
+        run: timeout -k 5s 500s python3 -B bench/matrix.py
+      - name: Validate scheduler pair controls
+        run: |
+          python3 -B bench/test_compare_waits.py
+          python3 -B bench/test_persistence_cost.py
+          PYTHONPATH=bench python3 -B - <<'PY'
+          from compare_waits import plain
+          for i, name in enumerate(("er10_raw","er10_raw_reactor")):
+              plain("build/"+name, 19300+10*i, (1,"uniform",4,2,("B0","C0")[i]))
+          PY
+      - name: Compare candidate scheduler in matched trials
+        if: github.event_name == 'push' && github.ref == 'refs/heads/feat/er-10-performance' && startsWith(github.event.head_commit.message, 'ER-10B.4 ')
+        timeout-minutes: 10
+        run: timeout -k 5s 550s python3 -B bench/compare_waits.py
+      - name: Repeat hot single-client negative control
+        if: github.event_name == 'push' && startsWith(github.event.head_commit.message, 'ER-10B.4r ')
+        run: python3 -B bench/repeat_single.py
+      - name: Verify split admission saturation
+        run: |
+          python3 -B bench/test_saturation.py
+          python3 -B bench/saturation.py build/er10_profile 23900
+          python3 -B bench/saturation.py build/er10_reactor 23920
+      - name: Exercise bounded profile capture
+        run: |
+          python3 -B bench/smoke_capture.py build/er10_profile 19500
+          python3 -B bench/smoke_capture.py build/er10_plus 19600
+          python3 -B bench/smoke_capture.py build/er10_reactor 19620
       - name: Check threaded benchmark client with TSan where supported
         timeout-minutes: 4
         env:
@@ -81,7 +118,7 @@ jobs:
             exit 0
           fi
           cmake -S . -B build-tsan -DBUILD_TESTING=OFF -DCMAKE_CXX_COMPILER=clang++ -DCMAKE_BUILD_TYPE=Debug -DCMAKE_CXX_FLAGS="-fsanitize=thread -fno-omit-frame-pointer"
-          cmake --build build-tsan --target er07_benchmark --parallel 2
+          cmake --build build-tsan --target er07_benchmark er10_plus er10_reactor --parallel 2
           PYTHONPATH=bench python3 - <<'PY'
           import er07, tempfile
           from pathlib import Path
@@ -91,3 +128,5 @@ jobs:
                   raise SystemExit("incomplete TSan run")
               print("TSan four-worker trial completed")
           PY
+          python3 -B bench/smoke_capture.py build-tsan/er10_plus 19700
+          python3 -B bench/smoke_capture.py build-tsan/er10_reactor 19720

@@ -91,7 +91,7 @@ Verdict check(const std::vector<Attempt>& attempts, std::size_t budget) {
   std::map<Id, Operation> calls;
   std::set<std::uint64_t> events;
   for (const auto& a : attempts) {
-    if (!well_formed(a) || !events.insert(a.invoked).second ||
+    if (a.request.session || !well_formed(a) || !events.insert(a.invoked).second ||
         (a.ended && !events.insert(*a.ended).second)) return Verdict::invalid;
     const auto& r = a.request;
     const Id id{a.group, r.client, r.sequence};

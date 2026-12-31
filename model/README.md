@@ -11,12 +11,24 @@ the translation. No production code is derived from the reference.
 
 Use Python 3.10+ and JDK 22. Download [TLC v1.8.0](https://github.com/tlaplus/tlaplus/releases/tag/v1.8.0).
 
-    gh release download v1.8.0 --repo tlaplus/tlaplus --pattern tla2tools.jar --dir build
-    python model/check.py
+    gh release download v1.8.0 --repo tlaplus/tlaplus --pattern tla2tools.jar --dir build/tlc-209da27
+    python model/check.py --toolchain 209da27
+
+The v1.8.0 asset changed on 2026-12-31. CI uses upstream commit
+209da27a13060a651238403573b68ee32f2cd952, release asset 975008454,
+SHA-256 649f217632db06cd5ae2f6e4fc82a0ea0872e6471f7b6b59fe19a3e02db5abdf.
+The [upstream diff](https://github.com/tlaplus/tlaplus/compare/52a6ba2d8259ab43c365cc525d4f36e4da2986c9...209da27a13060a651238403573b68ee32f2cd952)
+affects PlusCal. Comparing the two archives found changes to the manifest,
+Validator and trans classes and one new nested PlusCal class. All TLC class
+contents matched. Do not accept a future replacement by tag alone.
+
+Historical runs with the retained original build/tla2tools.jar still use
+`python model/check.py` and the original 52a6ba2 pin. Each selector admits
+exactly one digest. The new logs live under build/tlc-209da27/logs.
 
 The runner checks SHA-256 before execution, uses isolated copies, two workers,
 768 MiB heap, fingerprint polynomial 0, and a 300 second timeout per run.
-Logs go to build/tlc. Any unexpected exit, missing named witness, timeout or
+Historical logs go to build/tlc. Any unexpected exit, missing named witness, timeout or
 incomplete clean search fails the runner. Deadlock checks stay enabled.
 Generated counts and times may vary with worker scheduling.
 
