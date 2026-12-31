@@ -112,3 +112,27 @@ CAS. Check the field length before allocating each string. Images retain
 the full log and a length and CRC trailer. A checksum detects accidental
 damage and supplies no authentication. The future segmented manifest
 must additionally bind cluster identity and storage incarnation.
+
+## ER-09A.4 history cuts
+
+The session oracle consumes client attempts in nonoverlapping chunks of
+observed events. Each invocation and response gets a distinct event number.
+A pending call or timeout remains eligible indefinitely. A later retry is
+a separate attempt using the same intent. A rejection before admission has
+no effect. An explicit uncertain response is a completed fence observation.
+
+Search orders whole session actions, including controls, across all keys in
+the chunk. Choose any invocation preceding the earliest remaining completed
+response. A later invocation would contradict that response. When no
+completed calls remain, postpone unresolved actions until the next chunk.
+They have no observed completion deadline, so deferral neither constrains
+the next ordering nor changes an already checked result. Keep every distinct
+combination of KV, fences, results and unresolved calls. Merge only exact
+equals. A caller must include all observed events through each cut, with no
+unreported earlier response.
+
+The checker returns unknown beyond 32 outstanding and new admitted attempts
+combined, 256 distinct states at a cut, or the supplied per-chunk search
+budget (default 100000 choices). Unknown and invalid are sticky. The long
+serial test exercises the oracle alone. Process durability, progress and
+resource trends require separate evidence.

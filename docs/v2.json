@@ -290,6 +290,18 @@
         52880205900
       ],
       "result": "Linux 230 x4, Release 3+227, TSan four-worker trial completed, pinned TLC 104/590/189330/210 exhausted."
+    },
+    {
+      "id": "ER-09A.3",
+      "review": "codec_session identified malformed payload coverage and impossible early window response. Reproduced failure, guarded encode/decode, added invalid tags, sequence, direct field checks and maximum CAS append.",
+      "evidence": "Portable Debug and Release 204 each. Checksummed full log replay only. Disk and transport activation pending.",
+      "sha": "f573e0733529398dacf1e68a17d0ad32317db1c8",
+      "uniquePending": 25,
+      "ciPassed": [
+        52880915141,
+        52880922793
+      ],
+      "result": "Push attempt 1 Clang OFF er10_split_process followers behind after group 2 election. Preserved build/09a3-ci.log. Unchanged retry green 235 x4, Release 3+232, TSan completed and TLC exhausted. PR green. Investigate via 09A.4r."
     }
   ],
   "baseline": {
@@ -305,14 +317,14 @@
     ],
     "review": "launch_review confirmed merge, digest, Debug and inventory. Resolved discovery, Release and limits before commit."
   },
-  "next": "Verify both workflows then ER-09A.4 independent history oracle and checkpoint carry.",
+  "next": "Verify CI and execute ER-09A.4r catch-up repair before storage.",
   "estimate": [
-    69,
-    70
+    70,
+    71
   ],
   "current": {
-    "id": "ER-09A.3",
-    "review": "codec_session identified malformed payload coverage and impossible early window response. Reproduced failure, guarded encode/decode, added invalid tags, sequence, direct field checks and maximum CAS append.",
-    "evidence": "Portable Debug and Release 204 each. Checksummed full log replay only. Disk and transport activation pending."
+    "id": "ER-09A.4",
+    "review": "session_history validated ordering and optional suffix deferral, flagged duplicate frontier exhaustion. Six concurrent opens reproduced unknown. Deduplicate exact states and test a forced timeout write cannot disappear. Inventory 70-71, projected gap 182-183.",
+    "evidence": "Eight oracle controls and portable suites 212 each Debug and Release. 10000 serial oracle cuts only. Budget exhaustion remains unknown."
   }
 }

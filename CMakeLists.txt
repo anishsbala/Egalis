@@ -105,14 +105,15 @@ if(BUILD_TESTING)
   add_executable(egalis_raft_tests tests/unit/raft_test.cpp)
   target_link_libraries(egalis_raft_tests PRIVATE egalis_raft GTest::gtest_main)
   gtest_discover_tests(egalis_raft_tests)
-  add_library(egalis_history tests/support/history.cpp)
+  add_library(egalis_history tests/support/history.cpp tests/support/session_history.cpp)
   target_include_directories(egalis_history PUBLIC tests/support include)
   target_link_libraries(egalis_history PUBLIC egalis_build_options)
   add_executable(egalis_client_tests tests/unit/raft_client_test.cpp tests/unit/history_test.cpp
     tests/unit/raft_recovery_test.cpp tests/unit/raft_codec_test.cpp tests/unit/raft_wire_test.cpp)
   target_link_libraries(egalis_client_tests PRIVATE egalis_raft egalis_history GTest::gtest_main)
   target_sources(egalis_client_tests PRIVATE tests/unit/deadline_test.cpp tests/unit/session_test.cpp
-    tests/unit/session_replication_test.cpp tests/unit/session_codec_test.cpp)
+    tests/unit/session_replication_test.cpp tests/unit/session_codec_test.cpp
+    tests/unit/session_history_test.cpp)
   target_include_directories(egalis_client_tests PRIVATE src/raft)
   gtest_discover_tests(egalis_client_tests)
   # Keep replacement allocation functions out of the other test processes.
