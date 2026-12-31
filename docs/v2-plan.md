@@ -49,7 +49,9 @@ or add scope to close this gap.
 | ER-09B.3 | previous row | wal.*, tests/unit | Rotate and sync segments under exclusive ownership | Persist before effects | Short write, disk full, sync failures |
 | ER-09B.4 | previous row | tests/simulation, wal.* | Reconstruct from durable generations | Never replay uncommitted entries | Repeated process exits and reopen |
 | ER-09C.1 | 09B | model/, docs/adr | Specify snapshot consistency and recovery | Same applied boundary for KV, sessions, membership | Stale install mutant |
-| ER-09C.2 | previous row | client.*, wal.*, tests/unit | Publish snapshots and manifest atomically | Retain recoverable generation before deletion | Crash matrix for reclamation |
+| ER-09C.2a | previous row | session.*, codec.*, tests/unit | Capture and validate canonical application images | Retired identities and original results survive eviction | Round trips and malformed images |
+| ER-09C.2b | previous row | core.*, client.*, segment.*, tests/unit | Compact absolute session prefixes and retain suffix | Restore before later apply and preserve term and vote | Committed boundary, rollback and suffix controls |
+| ER-09C.2c | previous row | segmented_wal.*, tests/simulation | Publish durable generations before reclamation | One valid image survives every cut | Crash matrix for publication and interrupted cleanup |
 | ER-09C.3 | previous row | core.*, wire.*, tests/simulation | Transfer bounded chunks and resume | Check offsets, identity and integrity | Duplicate, gap, interruption and suffix races |
 | ER-09D.1 | 09C | core.*, wire.*, loopback.cpp | Separate absolute positions and admission budgets | Reserve protocol capacity and bound live data | 511/512/513 and lost reply |
 | ER-09D.2 | previous row | tests/simulation, bench/ | Exercise sustained rollover | Safe leadership change and compaction | 10000 completions, high-water marks, amplification |

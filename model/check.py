@@ -89,3 +89,15 @@ check("torn-reopen", "publication", "{cursor, visible}", "DurableRelease",
       module="Publication", replacement="{0, cursor, visible}")
 check("rotation-witness", "publication", violation="NoRotatedRecovery", module="Publication")
 check("publication", "publication", module="Publication")
+
+check("stale-install", "checkpoints", "stage.pos >= commit", "Monotone", module="Checkpoints")
+check("mixed-capture", "checkpoints", "stage' = Image(i)", "Aligned", module="Checkpoints",
+      replacement="stage' = [Image(i) EXCEPT !.retries = 0]")
+check("missing-image", "checkpoints", "files' = files \\cup {stage.pos}", "Recoverable",
+      module="Checkpoints", replacement="files' = files")
+check("early-reclaim", "checkpoints", 'phase = "durable"', "Recoverable",
+      module="Checkpoints", replacement='phase = "renamed"')
+check("lost-commit", "checkpoints", "IF chosen.pos > commit THEN chosen.pos ELSE commit",
+      "Monotone", module="Checkpoints", replacement="chosen.pos")
+check("checkpoint-witness", "checkpoints", violation="NoRestart", module="Checkpoints")
+check("checkpoints", "checkpoints", module="Checkpoints")
