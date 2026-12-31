@@ -326,6 +326,18 @@
         52882657297
       ],
       "result": "Both passed, Linux 244 x4, Release 3+241, 14-attempt split histories including fallback, TSan completed and pinned TLC exhausted."
+    },
+    {
+      "id": "ER-09A.5",
+      "review": "type_review approved joint-header inclusion and unchanged tag order. Session callers use OpenSession. WAL Open remains unchanged.",
+      "evidence": "Two-header syntax control failed on enum vs class, then compiled both orders. 213 portable Debug and Release.",
+      "sha": "d866de8adc56fbfb75f94ef2b421f650fabb14f9",
+      "uniquePending": 28,
+      "ciPassed": [
+        52883163754,
+        52883171320
+      ],
+      "result": "ER-09A components verified. Both workflows green, Linux 244 x4, Release 3+241, TSan completed, TLC exhausted. No disk or server activation."
     }
   ],
   "baseline": {
@@ -341,14 +353,14 @@
     ],
     "review": "launch_review confirmed merge, digest, Debug and inventory. Resolved discovery, Release and limits before commit."
   },
-  "next": "Verify Linux matrix then ER-09B.1 publication ordering and crash cuts.",
+  "next": "Verify Linux workflows then implement ER-09B.2 delta records against independent bytes.",
   "estimate": [
     71,
     72
   ],
   "current": {
-    "id": "ER-09A.5",
-    "review": "type_review approved joint-header inclusion and unchanged tag order. Session callers use OpenSession. WAL Open remains unchanged.",
-    "evidence": "Two-header syntax control failed on enum vs class, then compiled both orders. 213 portable Debug and Release."
+    "id": "ER-09B.1",
+    "review": "segment_model identified missing bootstrap, stage durability, cleanup ordering and fixtures. All fixed. Recheck independently validated three fixture CRCs and linkage. Actual process crash tests remain pending.",
+    "evidence": "Pinned full TLC build/09b1-revised.log. Publication 131 distinct depth 33 queue empty. Five deliberate failures and rotation witness exit 12."
   }
 }

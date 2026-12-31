@@ -76,3 +76,16 @@ check("stale-generation", "sessions", "epoch = g", "Current",
       module="Sessions", replacement="epoch >= g")
 check("session-witness", "sessions", violation="NoRollover", module="Sessions")
 check("sessions", "sessions", module="Sessions")
+check("missing-data-sync", "publication", "data' = cursor + 1", "Backed",
+      module="Publication", replacement="data' = data")
+check("missing-name-sync", "publication",
+      "names' = IF cursor % 2 = 0 THEN cursor + 2 ELSE names", "Backed",
+      module="Publication", replacement="names' = names")
+check("missing-manifest-sync", "publication", "staged' = TRUE", "SyncedManifest",
+      module="Publication", replacement="staged' = FALSE")
+check("early-effects", "publication", 'phase = "durable"', "DurableRelease",
+      module="Publication", replacement='phase = "renamed"')
+check("torn-reopen", "publication", "{cursor, visible}", "DurableRelease",
+      module="Publication", replacement="{0, cursor, visible}")
+check("rotation-witness", "publication", violation="NoRotatedRecovery", module="Publication")
+check("publication", "publication", module="Publication")
